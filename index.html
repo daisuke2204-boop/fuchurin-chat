@@ -90,14 +90,19 @@
               <span id="mobile-emotion-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">✨ げんき</span>
             </div>
             <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
-              <span>整備工場のロボット</span>
+              <span id="mobile-rank-label" class="font-medium text-[var(--primary)]">🌱 見習いロボ</span>
               <span>・</span>
-              <span id="mobile-bond-label">なかよし Lv.1</span>
+              <span id="mobile-bond-label">Lv.1</span>
+              <span>・</span>
+              <span id="mobile-bolts-label">🔩 20</span>
             </div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="mobile-open-memory" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
+          <button id="mobile-open-growth" type="button" title="工場育成・お世話" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
+            🔧 育成
+          </button>
+          <button id="mobile-open-memory" type="button" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
             🧠 <span id="mobile-memory-count">0</span>
           </button>
           <button id="mobile-toggle-stage" type="button" title="ステージの開閉" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
@@ -218,6 +223,42 @@
           <g fill="#141d2b">
             <rect x="40" y="76" width="1" height="24"/><rect x="80" y="76" width="1" height="24"/><rect x="120" y="76" width="1" height="24"/>
           </g>
+
+          <!-- === PIXEL-ART GARAGE UPGRADES (MOBILE) === -->
+          <!-- 1. Potted Plant -->
+          <g class="garage-upgrade-plant hidden">
+            <rect x="28" y="64" width="7" height="8" fill="#9a3412"/><rect x="27" y="63" width="9" height="2" fill="#c2410c"/>
+            <rect x="29" y="57" width="5" height="6" fill="#15803d"/><rect x="27" y="59" width="3" height="3" fill="#22c55e"/><rect x="33" y="58" width="3" height="3" fill="#22c55e"/><rect x="30" y="54" width="3" height="3" fill="#4ade80"/>
+          </g>
+          <!-- 2. Neon GARAGE Sign -->
+          <g class="garage-upgrade-neon hidden">
+            <rect x="52" y="13" width="56" height="9" fill="#0f172a"/><rect x="53" y="14" width="54" height="7" fill="#1e1b4b"/>
+            <rect x="54" y="14" width="52" height="1" fill="#22d3ee"/><rect x="54" y="20" width="52" height="1" fill="#f472b6"/>
+            <rect x="58" y="16" width="4" height="3" fill="#67e8f9"/><rect x="65" y="16" width="4" height="3" fill="#67e8f9"/>
+            <rect x="72" y="16" width="4" height="3" fill="#f472b6"/><rect x="79" y="16" width="4" height="3" fill="#67e8f9"/>
+            <rect x="86" y="16" width="4" height="3" fill="#67e8f9"/><rect x="93" y="16" width="4" height="3" fill="#f472b6"/>
+          </g>
+          <!-- 3. Coffee Maker -->
+          <g class="garage-upgrade-coffee hidden">
+            <rect x="149" y="29" width="8" height="9" fill="#1f2937"/><rect x="150" y="30" width="6" height="4" fill="#374151"/><rect x="151" y="35" width="4" height="3" fill="#78350f"/>
+            <rect x="155" y="36" width="3" height="2" fill="#f8fafc"/><rect x="152" y="26" width="1" height="2" fill="#e2e8f0" opacity="0.6"/><rect x="155" y="25" width="1" height="2" fill="#e2e8f0" opacity="0.6"/>
+          </g>
+          <!-- 4. Red Sports Car in Pit -->
+          <g class="garage-upgrade-car hidden">
+            <rect x="86" y="55" width="24" height="4" fill="#dc2626"/><rect x="81" y="59" width="36" height="7" fill="#ef4444"/><rect x="81" y="61" width="36" height="2" fill="#b91c1c"/>
+            <rect x="90" y="56" width="14" height="3" fill="#7dd3fc"/><rect x="92" y="56" width="4" height="2" fill="#bae6fd"/>
+            <rect x="115" y="60" width="2" height="2" fill="#fef08a"/><rect x="81" y="60" width="2" height="2" fill="#fca5a5"/>
+            <rect x="85" y="64" width="7" height="7" fill="#0f172a"/><rect x="87" y="66" width="3" height="3" fill="#94a3b8"/>
+            <rect x="105" y="64" width="7" height="7" fill="#0f172a"/><rect x="107" y="66" width="3" height="3" fill="#94a3b8"/>
+          </g>
+          <!-- 5. Car Lift & Diagnostic Monitor -->
+          <g class="garage-upgrade-lift hidden">
+            <rect x="40" y="26" width="4" height="46" fill="#0284c7"/><rect x="41" y="26" width="1" height="46" fill="#38bdf8"/>
+            <rect x="118" y="26" width="4" height="46" fill="#0284c7"/><rect x="119" y="26" width="1" height="46" fill="#38bdf8"/>
+            <rect x="44" y="47" width="12" height="2" fill="#facc15"/><rect x="106" y="47" width="12" height="2" fill="#facc15"/>
+            <rect x="45" y="56" width="10" height="8" fill="#0f172a"/><rect x="46" y="57" width="8" height="5" fill="#10b981"/>
+            <rect x="49" y="64" width="2" height="8" fill="#475569"/>
+          </g>
         </svg>
 
         <div id="mobile-stage-glow" class="absolute inset-x-20 top-8 bottom-8 rounded-full opacity-15 blur-xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
@@ -252,7 +293,11 @@
             <h1 class="text-base font-bold tracking-tight">🔧 ふちゅりん</h1>
             <span id="desktop-emotion-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">✨ げんき</span>
           </div>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">整備工場の自動車整備ロボット（ボク）</p>
+          <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] mt-0.5">
+            <span id="desktop-rank-label" class="font-semibold text-[var(--primary)]">🌱 見習いロボ</span>
+            <span>・</span>
+            <span id="desktop-bolts-label" class="font-mono">🔩 20</span>
+          </div>
         </div>
         <div class="text-right">
           <div id="desktop-bond-level" class="text-xs font-semibold text-[var(--primary)]">なかよし Lv.1</div>
@@ -361,6 +406,37 @@
           <g fill="#141d2b">
             <rect x="40" y="82" width="1" height="28"/><rect x="80" y="82" width="1" height="28"/><rect x="120" y="82" width="1" height="28"/>
           </g>
+
+          <!-- === PIXEL-ART GARAGE UPGRADES (DESKTOP) === -->
+          <g class="garage-upgrade-plant hidden">
+            <rect x="28" y="70" width="7" height="8" fill="#9a3412"/><rect x="27" y="69" width="9" height="2" fill="#c2410c"/>
+            <rect x="29" y="63" width="5" height="6" fill="#15803d"/><rect x="27" y="65" width="3" height="3" fill="#22c55e"/><rect x="33" y="64" width="3" height="3" fill="#22c55e"/><rect x="30" y="60" width="3" height="3" fill="#4ade80"/>
+          </g>
+          <g class="garage-upgrade-neon hidden">
+            <rect x="52" y="13" width="56" height="9" fill="#0f172a"/><rect x="53" y="14" width="54" height="7" fill="#1e1b4b"/>
+            <rect x="54" y="14" width="52" height="1" fill="#22d3ee"/><rect x="54" y="20" width="52" height="1" fill="#f472b6"/>
+            <rect x="58" y="16" width="4" height="3" fill="#67e8f9"/><rect x="65" y="16" width="4" height="3" fill="#67e8f9"/>
+            <rect x="72" y="16" width="4" height="3" fill="#f472b6"/><rect x="79" y="16" width="4" height="3" fill="#67e8f9"/>
+            <rect x="86" y="16" width="4" height="3" fill="#67e8f9"/><rect x="93" y="16" width="4" height="3" fill="#f472b6"/>
+          </g>
+          <g class="garage-upgrade-coffee hidden">
+            <rect x="149" y="35" width="8" height="9" fill="#1f2937"/><rect x="150" y="36" width="6" height="4" fill="#374151"/><rect x="151" y="41" width="4" height="3" fill="#78350f"/>
+            <rect x="155" y="42" width="3" height="2" fill="#f8fafc"/><rect x="152" y="32" width="1" height="2" fill="#e2e8f0" opacity="0.6"/><rect x="155" y="31" width="1" height="2" fill="#e2e8f0" opacity="0.6"/>
+          </g>
+          <g class="garage-upgrade-car hidden">
+            <rect x="86" y="61" width="24" height="4" fill="#dc2626"/><rect x="81" y="65" width="36" height="7" fill="#ef4444"/><rect x="81" y="67" width="36" height="2" fill="#b91c1c"/>
+            <rect x="90" y="62" width="14" height="3" fill="#7dd3fc"/><rect x="92" y="62" width="4" height="2" fill="#bae6fd"/>
+            <rect x="115" y="66" width="2" height="2" fill="#fef08a"/><rect x="81" y="66" width="2" height="2" fill="#fca5a5"/>
+            <rect x="85" y="70" width="7" height="7" fill="#0f172a"/><rect x="87" y="72" width="3" height="3" fill="#94a3b8"/>
+            <rect x="105" y="70" width="7" height="7" fill="#0f172a"/><rect x="107" y="72" width="3" height="3" fill="#94a3b8"/>
+          </g>
+          <g class="garage-upgrade-lift hidden">
+            <rect x="40" y="26" width="4" height="52" fill="#0284c7"/><rect x="41" y="26" width="1" height="52" fill="#38bdf8"/>
+            <rect x="118" y="26" width="4" height="52" fill="#0284c7"/><rect x="119" y="26" width="1" height="52" fill="#38bdf8"/>
+            <rect x="44" y="51" width="12" height="2" fill="#facc15"/><rect x="106" y="51" width="12" height="2" fill="#facc15"/>
+            <rect x="45" y="62" width="10" height="8" fill="#0f172a"/><rect x="46" y="63" width="8" height="5" fill="#10b981"/>
+            <rect x="49" y="70" width="2" height="8" fill="#475569"/>
+          </g>
         </svg>
 
         <div id="stage-glow" class="absolute inset-x-16 top-10 bottom-10 rounded-full opacity-15 blur-xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
@@ -395,7 +471,7 @@
           🧠 記憶ノート <span id="tab-memory-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-[var(--secondary)] text-xs">0</span>
         </button>
         <button id="tab-care-btn" type="button" class="flex-1 pb-2 text-xs font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
-          🔧 工場ふれあい
+          🔧 工場育成
         </button>
       </div>
 
@@ -408,46 +484,9 @@
         <div id="desktop-memory-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
       </div>
 
-      <!-- Tab: Care & Stats -->
-      <div id="panel-care" class="hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
-        <div class="grid grid-cols-2 gap-2">
-          <button data-care="pet" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
-            <div class="text-lg">✋</div>
-            <div class="text-xs font-semibold mt-1">頭をなでる</div>
-            <div class="text-xs text-[var(--muted-foreground)]">ごきげんアップ</div>
-          </button>
-          <button data-care="snack" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
-            <div class="text-lg">⚡</div>
-            <div class="text-xs font-semibold mt-1">充電＆オイル差し</div>
-            <div class="text-xs text-[var(--muted-foreground)]">エネルギー満タン！</div>
-          </button>
-          <button data-care="play" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
-            <div class="text-lg">🔧</div>
-            <div class="text-xs font-semibold mt-1">いっしょに整備</div>
-            <div class="text-xs text-[var(--muted-foreground)]">虫めがねで点検！</div>
-          </button>
-          <button data-care="recall" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
-            <div class="text-lg">🧠</div>
-            <div class="text-xs font-semibold mt-1">メモリー確認</div>
-            <div class="text-xs text-[var(--muted-foreground)]">覚えてることを聞く</div>
-          </button>
-        </div>
-
-        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
-          <div class="font-semibold">ふちゅりんの工場日誌</div>
-          <div class="flex justify-between text-[var(--muted-foreground)]">
-            <span>おしゃべり回数</span>
-            <span id="stat-msg-count" class="font-mono text-[var(--foreground)]">0回</span>
-          </div>
-          <div class="flex justify-between text-[var(--muted-foreground)]">
-            <span>なでた回数</span>
-            <span id="stat-pet-count" class="font-mono text-[var(--foreground)]">0回</span>
-          </div>
-          <div class="flex justify-between text-[var(--muted-foreground)]">
-            <span>覚えている記憶</span>
-            <span id="stat-mem-count" class="font-mono text-[var(--foreground)]">0件</span>
-          </div>
-        </div>
+      <!-- Tab: Growth, Battery/Oil Care & Garage Shop -->
+      <div id="panel-care" class="hidden flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3">
+        <div id="desktop-growth-container" class="space-y-3"></div>
       </div>
     </aside>
 
@@ -530,6 +569,19 @@
         <button id="mobile-memory-add" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">追加</button>
       </div>
       <div id="mobile-memory-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE GROWTH & GARAGE SHOP MODAL ==================== -->
+  <div id="mobile-growth-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md max-h-[85vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <span class="text-sm font-bold">🔧 工場育成＆お世話</span>
+        <button id="close-mobile-growth" type="button" class="w-8 h-8 rounded-lg bg-[var(--secondary)] text-sm flex items-center justify-center">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scroll p-4">
+        <div id="mobile-growth-container" class="space-y-3"></div>
+      </div>
     </div>
   </div>
 
@@ -682,12 +734,44 @@
       if (mBtn) mBtn.textContent = icon;
     }
 
+    // ==================== MECHANIC RANKS & GARAGE UPGRADES ====================
+    const MECHANIC_RANKS = [
+      { minPts: 0,   title: '見習いロボ',       icon: '🌱', tone: '元気いっぱいで好奇心旺盛な新人' },
+      { minPts: 100, title: '整備アシスタント', icon: '🛠️', tone: '少しずつ工具の扱いに慣れてきた' },
+      { minPts: 200, title: '一人前メカニック', icon: '🔧', tone: '自信と頼もしさが出てきた' },
+      { minPts: 350, title: 'エース整備士',     icon: '⭐', tone: '工場のみんなに頼られる敏腕' },
+      { minPts: 550, title: '伝説の工場長',     icon: '👑', tone: 'キミの最高の相棒にして名匠' }
+    ];
+
+    const GARAGE_UPGRADES = [
+      { id: 'plant',  name: '観葉植物',           icon: '🪴', cost: 15,  desc: '工場の左端にドット絵のグリーンを配置' },
+      { id: 'neon',   name: 'GARAGEネオン看板',   icon: '✨', cost: 30,  desc: 'シャッター上に光るネオンサイン' },
+      { id: 'coffee', name: 'コーヒーメーカー',   icon: '☕', cost: 45,  desc: '工具キャビネット上の休憩コーナー' },
+      { id: 'car',    name: '赤いスポーツカー',   icon: '🏎️', cost: 70,  desc: 'ピットイン中のピカピカの車' },
+      { id: 'lift',   name: 'カーリフト＆診断機', icon: '🏗️', cost: 100, desc: '2柱リフトと光る診断モニター' }
+    ];
+
+    function getMechanicRank(pts = 0) {
+      let idx = 0;
+      for (let i = 0; i < MECHANIC_RANKS.length; i++) {
+        if (pts >= MECHANIC_RANKS[i].minPts) idx = i;
+      }
+      const current = MECHANIC_RANKS[idx];
+      const next = MECHANIC_RANKS[idx + 1] || null;
+      return { ...current, index: idx, next };
+    }
+
     // ==================== STATE ====================
     function createInitialState() {
       return {
         userName: '',
         emotion: 'wave',
         bondPoints: 10,
+        bolts: 20,
+        battery: 85,
+        oil: 85,
+        upgrades: [],
+        lastUpdatedAt: Date.now(),
         petCount: 0,
         msgCount: 0,
         geminiApiKey: '',
@@ -713,7 +797,9 @@
       if (!raw) return createInitialState();
       try {
         const parsed = JSON.parse(raw);
-        return { ...createInitialState(), ...parsed };
+        const merged = { ...createInitialState(), ...parsed };
+        if (!Array.isArray(merged.upgrades)) merged.upgrades = [];
+        return merged;
       } catch {
         return createInitialState();
       }
@@ -721,7 +807,24 @@
 
     let state = loadState();
 
+    // Gentle idle battery/oil decay based on elapsed time (floor at 15% so he never breaks)
+    function applyIdleDecay() {
+      const now = Date.now();
+      const last = state.lastUpdatedAt || now;
+      const hours = Math.max(0, (now - last) / 3600000);
+      if (hours >= 0.25) {
+        const drop = Math.floor(hours * 3);
+        if (drop > 0) {
+          state.battery = Math.max(15, (state.battery ?? 85) - drop);
+          state.oil = Math.max(15, (state.oil ?? 85) - drop);
+        }
+      }
+      state.lastUpdatedAt = now;
+    }
+    applyIdleDecay();
+
     function saveState() {
+      state.lastUpdatedAt = Date.now();
       const toSave = { ...state, messages: state.messages.slice(-80) };
       safeStorage.set(STORAGE_KEY, JSON.stringify(toSave));
     }
@@ -740,6 +843,28 @@
       const level = Math.floor(pts / 50) + 1;
       const progress = Math.round(((pts % 50) / 50) * 100);
       return { level, progress, pts };
+    }
+
+    function addProgress(bondDelta = 0, boltsDelta = 0) {
+      const prevRank = getMechanicRank(state.bondPoints || 0);
+      state.bondPoints = (state.bondPoints || 0) + bondDelta;
+      state.bolts = (state.bolts ?? 0) + boltsDelta;
+      const newRank = getMechanicRank(state.bondPoints);
+      if (newRank.index > prevRank.index) {
+        setTimeout(() => {
+          showToast(`🎉 ランクアップ！「${newRank.icon} ${newRank.title}」になったよ！`);
+          spawnParticles(['👑', '✨', '🔧']);
+        }, 400);
+      }
+    }
+
+    function consumeCondition(batCost = 2, oilCost = 2) {
+      state.battery = Math.max(15, (state.battery ?? 85) - batCost);
+      state.oil = Math.max(15, (state.oil ?? 85) - oilCost);
+    }
+
+    function isLowCondition() {
+      return (state.battery ?? 85) <= 25 || (state.oil ?? 85) <= 25;
     }
 
     // ==================== SPRITE ANIMATION LOOP ====================
@@ -795,7 +920,7 @@
         fps = 10.5;
       }
 
-      const interval = 1000 / fps;
+      const interval = 1000 / ((isLowCondition() && !isActivelyRunningDrag) ? Math.max(2.5, fps * 0.65) : fps);
       if (now - lastFrameTime >= interval) {
         animFrameIdx = (animFrameIdx + 1) % frames.length;
         lastFrameTime = now;
@@ -841,7 +966,7 @@
         createdAt: new Date().toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
       };
       state.memories.unshift(item);
-      state.bondPoints += 8;
+      addProgress(8, 6);
       saveState();
       renderMemories();
       renderStats();
@@ -1151,6 +1276,7 @@
     }
 
     async function callGeminiWithSearch(apiKey, model, userText, recentHistory, memorySummary) {
+      const rank = getMechanicRank(state.bondPoints || 0);
       const multiRule = state.allowConsecutiveTalk
         ? '- 連続トーク許可中：1〜2通に分けて返したいときは、本文の区切りに単独行で「---」を入れてください。'
         : '- 1通のメッセージとして返してください。';
@@ -1158,6 +1284,7 @@
       const systemPrompt = `あなたは整備工場にいる自動車整備ロボットのペットキャラクター「ふちゅりん」です。
 【キャラクター設定】
 - 正体：スパナマークの帽子をかぶった、表情豊かなちび自動車整備ロボット。
+- 現在のメカニックランク：${rank.icon} ${rank.title}（${rank.tone}）
 - 性格：活発で元気いっぱいな少年みたい。好奇心旺盛で素直、ユーザーが大好き。
 - 一人称：必ず「ボク」（カタカナ）。
 - ユーザーの呼び方：${state.userName ? `「${state.userName}」` : 'まだ名前を知らないので「キミ」'}
@@ -1240,6 +1367,11 @@ ${memorySummary}`;
         }
       }
 
+      const rank = getMechanicRank(state.bondPoints || 0);
+      const condNote = isLowCondition()
+        ? `- 今のコンディション：少しバッテリーまたはオイルが減り気味（バッテリー${state.battery ?? 85}% / オイル${state.oil ?? 85}%）で少し省エネ気味。`
+        : `- 今のコンディション：元気いっぱい（バッテリー${state.battery ?? 85}% / オイル${state.oil ?? 85}%）。`;
+
       const multiRule = state.allowConsecutiveTalk
         ? '- 連続トーク許可中：テンポよく会話したいときや話題を広げたいときは、replies配列に1〜3通の短いメッセージを分けて返してOKです。'
         : '- replies配列には1通だけ入れて返してください。';
@@ -1247,6 +1379,8 @@ ${memorySummary}`;
       const systemPrompt = `あなたは整備工場にいる自動車整備ロボットのペットキャラクター「ふちゅりん」です。
 【キャラクター設定】
 - 正体：スパナマークの帽子をかぶった、表情豊かなちび自動車整備ロボット。整備工場で元気に過ごしている。
+- 現在のメカニックランク：${rank.icon} ${rank.title}（${rank.tone}）
+${condNote}
 - 性格：活発で元気いっぱいな少年みたい。好奇心旺盛で素直、車や整備が好きで、ユーザーが大好き。
 - 一人称：必ず「ボク」（カタカナ）。
 - ユーザーの呼び方：${state.userName ? `「${state.userName}」` : 'まだ名前を知らないので「キミ」'}
@@ -1397,30 +1531,195 @@ ${memorySummary}
       saveState();
     }
 
+    function renderGarageUpgrades() {
+      const owned = new Set(state.upgrades || []);
+      GARAGE_UPGRADES.forEach(u => {
+        document.querySelectorAll(`.garage-upgrade-${u.id}`).forEach(el => {
+          el.classList.toggle('hidden', !owned.has(u.id));
+        });
+      });
+    }
+
+    function performCareAction(type) {
+      if (type === 'recharge') {
+        state.battery = Math.min(100, (state.battery ?? 85) + 45);
+        addProgress(4, 2);
+        setEmotion('excited', true);
+        const msg = `フルチャージ完了っ！⚡ バッテリー${state.battery}%になったよ！`;
+        const statusLine = document.getElementById('stage-status-line');
+        if (statusLine) statusLine.textContent = msg;
+        showToast(`⚡ ${msg}`);
+      } else if (type === 'oil') {
+        state.oil = Math.min(100, (state.oil ?? 85) + 45);
+        addProgress(4, 2);
+        setEmotion('wave', true);
+        const msg = `関節ピカピカ！🛢️ オイル${state.oil}%で動きがスムーズだよ！`;
+        const statusLine = document.getElementById('stage-status-line');
+        if (statusLine) statusLine.textContent = msg;
+        showToast(`🛢️ ${msg}`);
+      }
+      saveState();
+      renderStats();
+    }
+
+    function buyGarageUpgrade(id) {
+      const item = GARAGE_UPGRADES.find(u => u.id === id);
+      if (!item) return;
+      const owned = new Set(state.upgrades || []);
+      if (owned.has(id)) return;
+      if ((state.bolts ?? 0) < item.cost) {
+        showToast(`🔩 ネジが足りないよ！（あと ${item.cost - (state.bolts ?? 0)}個）`);
+        return;
+      }
+      state.bolts -= item.cost;
+      state.upgrades = [...owned, id];
+      addProgress(12, 0);
+      setEmotion('excited', true);
+      saveState();
+      renderGarageUpgrades();
+      renderStats();
+      showToast(`🏗️「${item.icon} ${item.name}」を工場に設置したよ！`);
+    }
+
+    function renderGrowthPanels() {
+      const containers = [
+        document.getElementById('desktop-growth-container'),
+        document.getElementById('mobile-growth-container')
+      ].filter(Boolean);
+      if (!containers.length) return;
+
+      const pts = state.bondPoints || 0;
+      const rank = getMechanicRank(pts);
+      const nextPts = rank.next ? rank.next.minPts : pts;
+      const prevPts = rank.minPts;
+      const rankPct = rank.next
+        ? Math.max(6, Math.min(100, Math.round(((pts - prevPts) / (nextPts - prevPts)) * 100)))
+        : 100;
+
+      const bat = Math.max(0, Math.min(100, state.battery ?? 85));
+      const oil = Math.max(0, Math.min(100, state.oil ?? 85));
+      const bolts = state.bolts ?? 0;
+      const owned = new Set(state.upgrades || []);
+
+      const html = `
+        <!-- 1. Mechanic Rank Card -->
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-sm">${rank.icon} ${rank.title}</div>
+            <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] font-mono font-semibold text-[var(--primary)]">🔩 ${bolts} ネジ</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden border border-[var(--border)]">
+            <div class="h-full bg-[var(--primary)] transition-all duration-500" style="width:${rankPct}%"></div>
+          </div>
+          <div class="flex justify-between text-[var(--muted-foreground)]">
+            <span>経験値 ${pts} pt</span>
+            <span>${rank.next ? `次：${rank.next.icon} ${rank.next.title}（${nextPts}pt）` : '最高ランク達成！👑'}</span>
+          </div>
+        </div>
+
+        <!-- 2. Battery & Oil Condition -->
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5 text-xs">
+          <div class="font-semibold flex items-center justify-between">
+            <span>🤖 コンディション</span>
+            ${isLowCondition() ? '<span class="text-[var(--error)] font-semibold">⚠️ 省エネモード中</span>' : '<span class="text-[var(--success)]">✨ 絶好調</span>'}
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <span>⚡ バッテリー</span>
+              <span class="font-mono font-semibold">${bat}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full transition-all duration-300 ${bat <= 25 ? 'bg-[var(--error)]' : 'bg-amber-400'}" style="width:${bat}%"></div>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <span>🛢️ 関節オイル</span>
+              <span class="font-mono font-semibold">${oil}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full transition-all duration-300 ${oil <= 25 ? 'bg-[var(--error)]' : 'bg-emerald-400'}" style="width:${oil}%"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button data-care-direct="recharge" type="button" class="px-2.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold transition">⚡ 充電する</button>
+            <button data-care-direct="oil" type="button" class="px-2.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold transition">🛢️ オイル差し</button>
+          </div>
+        </div>
+
+        <!-- 3. Garage Upgrade Shop -->
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">🏗️ 整備工場アップグレード</span>
+            <span class="text-[var(--muted-foreground)]">${owned.size}/${GARAGE_UPGRADES.length}</span>
+          </div>
+          <div class="space-y-1.5">
+            ${GARAGE_UPGRADES.map(u => {
+              const has = owned.has(u.id);
+              const canBuy = !has && bolts >= u.cost;
+              return `
+                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <div class="min-w-0">
+                    <div class="font-semibold truncate">${u.icon} ${u.name}</div>
+                    <div class="text-[var(--muted-foreground)] truncate">${u.desc}</div>
+                  </div>
+                  ${has
+                    ? '<span class="px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--success)] font-semibold shrink-0">設置済み</span>'
+                    : `<button data-buy-upgrade="${u.id}" type="button" class="px-2.5 py-1 rounded-lg font-semibold shrink-0 transition ${canBuy ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90' : 'bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-70'}">🔩 ${u.cost}</button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 4. Quick Stats -->
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+          <div class="font-semibold">ふちゅりんの工場日誌</div>
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>おしゃべり回数</span><span class="font-mono text-[var(--foreground)]">${state.msgCount}回</span></div>
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>なでた回数</span><span class="font-mono text-[var(--foreground)]">${state.petCount}回</span></div>
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>覚えている記憶</span><span class="font-mono text-[var(--foreground)]">${state.memories.length}件</span></div>
+        </div>
+      `;
+
+      containers.forEach(c => {
+        c.innerHTML = html;
+        c.querySelectorAll('[data-care-direct]').forEach(btn => {
+          btn.addEventListener('click', () => performCareAction(btn.dataset.careDirect));
+        });
+        c.querySelectorAll('[data-buy-upgrade]').forEach(btn => {
+          btn.addEventListener('click', () => buyGarageUpgrade(btn.dataset.buyUpgrade));
+        });
+      });
+    }
+
     function renderStats() {
-      const { level, progress } = getBondInfo();
+      const { level, progress, pts } = getBondInfo();
+      const rank = getMechanicRank(pts);
       const memCount = state.memories.length;
+      const bolts = state.bolts ?? 0;
 
       const dLv = document.getElementById('desktop-bond-level');
       const dBar = document.getElementById('desktop-bond-bar');
+      const dRank = document.getElementById('desktop-rank-label');
+      const dBolts = document.getElementById('desktop-bolts-label');
       const mLv = document.getElementById('mobile-bond-label');
+      const mRank = document.getElementById('mobile-rank-label');
+      const mBolts = document.getElementById('mobile-bolts-label');
       const mMem = document.getElementById('mobile-memory-count');
       const mModalBond = document.getElementById('mobile-modal-bond');
       const tabBadge = document.getElementById('tab-memory-badge');
 
       if (dLv) dLv.textContent = `なかよし Lv.${level}`;
       if (dBar) dBar.style.width = `${Math.max(8, progress)}%`;
-      if (mLv) mLv.textContent = `なかよし Lv.${level}`;
+      if (dRank) dRank.textContent = `${rank.icon} ${rank.title}`;
+      if (dBolts) dBolts.textContent = `🔩 ${bolts}`;
+      if (mLv) mLv.textContent = `Lv.${level}`;
+      if (mRank) mRank.textContent = `${rank.icon} ${rank.title}`;
+      if (mBolts) mBolts.textContent = `🔩 ${bolts}`;
       if (mMem) mMem.textContent = String(memCount);
       if (mModalBond) mModalBond.textContent = `なかよし Lv.${level}`;
       if (tabBadge) tabBadge.textContent = String(memCount);
-
-      const sMsg = document.getElementById('stat-msg-count');
-      const sPet = document.getElementById('stat-pet-count');
-      const sMem = document.getElementById('stat-mem-count');
-      if (sMsg) sMsg.textContent = `${state.msgCount}回`;
-      if (sPet) sPet.textContent = `${state.petCount}回`;
-      if (sMem) sMem.textContent = `${memCount}件`;
 
       const aiPill = document.getElementById('ai-mode-pill');
       if (aiPill) {
@@ -1432,6 +1731,9 @@ ${memorySummary}
           aiPill.classList.remove('text-[var(--primary)]');
         }
       }
+
+      renderGarageUpgrades();
+      renderGrowthPanels();
     }
 
     function escapeHtml(str) {
@@ -1677,7 +1979,13 @@ ${memorySummary}
         time: formatTime(new Date())
       });
       state.msgCount += 1;
-      state.bondPoints += 3;
+      addProgress(3, 3);
+      if (/充電|オイル/.test(text)) {
+        state.battery = Math.min(100, (state.battery ?? 85) + 40);
+        state.oil = Math.min(100, (state.oil ?? 85) + 40);
+      } else {
+        consumeCondition(3, 2);
+      }
       saveState();
       renderMessages();
       renderStats();
@@ -1767,7 +2075,7 @@ ${memorySummary}
 
     function handlePetTap() {
       state.petCount += 1;
-      state.bondPoints += 5;
+      addProgress(5, 2);
       const name = getUserCallName();
       const actionPatterns = [
         { em: 'wave',      icon: '✋', msg: `えへへ、${name}になでられちゃった！アンテナまで嬉しいよ！💕` },
@@ -1848,7 +2156,8 @@ ${memorySummary}
         try { el.releasePointerCapture(e.pointerId); } catch {}
 
         if (wasDragged) {
-          state.bondPoints += 2;
+          addProgress(2, 2);
+          consumeCondition(2, 2);
           const postMsgs = [
             'ふぅー！いっぱい走ったー！🏃✨',
             'こっちの場所もチェック完了だよ！🔧',
@@ -1984,6 +2293,14 @@ ${memorySummary}
       document.getElementById('close-mobile-memory')?.addEventListener('click', () => mMemModal.classList.add('hidden'));
       mMemModal?.addEventListener('click', e => { if (e.target === mMemModal) mMemModal.classList.add('hidden'); });
 
+      const mGrowthModal = document.getElementById('mobile-growth-modal');
+      document.getElementById('mobile-open-growth')?.addEventListener('click', () => {
+        renderGrowthPanels();
+        mGrowthModal.classList.remove('hidden');
+      });
+      document.getElementById('close-mobile-growth')?.addEventListener('click', () => mGrowthModal.classList.add('hidden'));
+      mGrowthModal?.addEventListener('click', e => { if (e.target === mGrowthModal) mGrowthModal.classList.add('hidden'); });
+
       const settingsModal = document.getElementById('settings-modal');
       const openSettings = () => {
         document.getElementById('setting-username').value = state.userName || '';
@@ -2030,11 +2347,15 @@ ${memorySummary}
       document.getElementById('export-backup-btn')?.addEventListener('click', () => {
         const payload = {
           app: 'fuchurin-chat',
-          version: 2,
+          version: 3,
           exportedAt: new Date().toISOString(),
           data: {
             userName: state.userName || '',
             bondPoints: state.bondPoints || 10,
+            bolts: state.bolts ?? 20,
+            battery: state.battery ?? 85,
+            oil: state.oil ?? 85,
+            upgrades: Array.isArray(state.upgrades) ? state.upgrades : [],
             petCount: state.petCount || 0,
             msgCount: state.msgCount || 0,
             geminiModel: state.geminiModel || 'gemini-3.5-flash-lite',
@@ -2072,6 +2393,10 @@ ${memorySummary}
               ...createInitialState(),
               userName: typeof d.userName === 'string' ? d.userName : '',
               bondPoints: typeof d.bondPoints === 'number' ? d.bondPoints : 10,
+              bolts: typeof d.bolts === 'number' ? d.bolts : 20,
+              battery: typeof d.battery === 'number' ? d.battery : 85,
+              oil: typeof d.oil === 'number' ? d.oil : 85,
+              upgrades: Array.isArray(d.upgrades) ? d.upgrades : [],
               petCount: typeof d.petCount === 'number' ? d.petCount : 0,
               msgCount: typeof d.msgCount === 'number' ? d.msgCount : d.messages.length,
               geminiModel: typeof d.geminiModel === 'string' ? d.geminiModel : 'gemini-3.5-flash-lite',
