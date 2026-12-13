@@ -153,11 +153,11 @@
 
         <div id="mobile-stage-glow" class="absolute inset-x-16 top-6 bottom-6 rounded-full opacity-25 blur-2xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
 
-        <!-- BIG Animated Pixel-Art Fuchurin -->
-        <button id="mobile-pet-btn" type="button" title="タップしてふちゅりんをなでる" class="relative z-10 w-full h-44 flex items-end justify-center cursor-pointer active:scale-95 transition-transform focus:outline-none">
+        <!-- BIG Animated Pixel-Art Fuchurin (Drag to run, Tap for actions!) -->
+        <div id="mobile-pet-btn" role="button" tabindex="0" title="ドラッグで走る・タップでリアクション" class="relative z-10 w-full h-44 flex items-end justify-center cursor-grab active:cursor-grabbing touch-none focus:outline-none">
           <div id="mobile-particle-layer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
-          <canvas id="mobile-sprite-canvas" width="105" height="114" class="pixel-art w-[166px] h-[180px] drop-shadow-[0_8px_12px_rgba(0,0,0,0.45)] transition-transform duration-150"></canvas>
-        </button>
+          <canvas id="mobile-sprite-canvas" width="105" height="114" class="pixel-art w-[166px] h-[180px] drop-shadow-[0_8px_12px_rgba(0,0,0,0.45)] pointer-events-none"></canvas>
+        </div>
 
         <!-- Expression Switcher -->
         <div class="relative z-10 flex items-center gap-1 bg-black/45 backdrop-blur-sm px-2 py-1 rounded-full border border-white/15 overflow-x-auto max-w-[96%]">
@@ -236,14 +236,14 @@
 
         <div id="stage-glow" class="absolute inset-x-12 top-8 bottom-10 rounded-full opacity-25 blur-2xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
 
-        <!-- BIG Animated Pixel-Art Fuchurin -->
-        <button id="desktop-pet-stage" type="button" title="クリックしてふちゅりんをなでる" class="relative z-10 w-full h-56 flex items-end justify-center cursor-pointer group focus:outline-none">
+        <!-- BIG Animated Pixel-Art Fuchurin (Drag to run, Click for actions!) -->
+        <div id="desktop-pet-stage" role="button" tabindex="0" title="ドラッグで走る・クリックでリアクション" class="relative z-10 w-full h-56 flex items-end justify-center cursor-grab active:cursor-grabbing touch-none focus:outline-none">
           <div id="particle-layer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
-          <canvas id="desktop-sprite-canvas" width="105" height="114" class="pixel-art w-[202px] h-[220px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 group-hover:scale-105 group-active:scale-95"></canvas>
-        </button>
+          <canvas id="desktop-sprite-canvas" width="105" height="114" class="pixel-art w-[202px] h-[220px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] pointer-events-none"></canvas>
+        </div>
 
         <p id="stage-status-line" class="relative z-10 text-xs text-slate-200 bg-black/40 backdrop-blur-sm px-3 py-0.5 rounded-full mb-1.5">
-          クリックするとボクをなでられるよ！
+          ドラッグで走るよ！クリックで色々アクションするよ！
         </p>
 
         <!-- Expression Switcher (All 9 MOD animations!) -->
@@ -579,35 +579,59 @@
 
     let animFrameIdx = 0;
     let lastFrameTime = 0;
-    let runPos = 0;
-    let runDir = 1; // 1 = right (Row 1), -1 = left (Row 2)
+    let charPosX = 0;
+    let patrolDir = 1; // 1 = right (Row 1), -1 = left (Row 2)
+
+    const dragState = {
+      active: false,
+      moved: false,
+      pointerId: null,
+      startX: 0,
+      startPosX: 0,
+      lastX: 0,
+      dir: 1,
+      speed: 0,
+      lastMoveTs: 0,
+      lastDustTs: 0
+    };
 
     function drawSpriteCanvases(now) {
       requestAnimationFrame(drawSpriteCanvases);
       if (!spriteLoaded) return;
 
       const em = EMOTIONS[state.emotion] || EMOTIONS.happy;
-      const interval = 1000 / (em.fps || 5);
+      let rowIndex = em.row;
+      let frames = em.frames;
+      let fps = em.fps || 5;
+
+      const isActivelyRunningDrag = dragState.active && dragState.moved && (now - dragState.lastMoveTs < 170);
+
+      if (isActivelyRunningDrag) {
+        rowIndex = dragState.dir >= 0 ? 1 : 2;
+        frames = [0, 1, 2, 3, 4, 5, 6, 7];
+        fps = Math.min(16, Math.max(8, 8 + dragState.speed * 0.45));
+      } else if (dragState.active && dragState.moved) {
+        // Held still while dragging -> attentive idle stance
+        rowIndex = 0;
+        frames = [0, 1, 2, 3, 4, 5];
+        fps = 4.5;
+      } else if (state.emotion === 'run') {
+        charPosX += patrolDir * 1.6;
+        if (charPosX > 88) { charPosX = 88; patrolDir = -1; }
+        if (charPosX < -88) { charPosX = -88; patrolDir = 1; }
+        rowIndex = patrolDir === 1 ? 1 : 2;
+        frames = [0, 1, 2, 3, 4, 5, 6, 7];
+        fps = 10.5;
+      }
+
+      const interval = 1000 / fps;
       if (now - lastFrameTime >= interval) {
-        animFrameIdx = (animFrameIdx + 1) % em.frames.length;
+        animFrameIdx = (animFrameIdx + 1) % frames.length;
         lastFrameTime = now;
       }
 
-      let rowIndex = em.row;
-      let offsetX = 0;
-      if (state.emotion === 'run') {
-        runPos += runDir * 1.45;
-        if (runPos > 62) { runPos = 62; runDir = -1; }
-        if (runPos < -62) { runPos = -62; runDir = 1; }
-        rowIndex = runDir === 1 ? 1 : 2;
-        offsetX = runPos;
-      } else {
-        runPos = 0;
-        runDir = 1;
-      }
-
       const rowDef = SPRITE_ROWS[rowIndex] || SPRITE_ROWS[0];
-      const colIndex = em.frames[animFrameIdx % em.frames.length] || 0;
+      const colIndex = frames[animFrameIdx % frames.length] || 0;
       const sx = colIndex * CELL_W;
       const sy = rowDef.y;
       const sh = rowDef.h;
@@ -615,7 +639,8 @@
       ['desktop-sprite-canvas', 'mobile-sprite-canvas'].forEach(id => {
         const canvas = document.getElementById(id);
         if (!canvas) return;
-        canvas.style.transform = `translateX(${offsetX}px)`;
+        const clampedX = Math.max(-100, Math.min(100, charPosX));
+        canvas.style.transform = `translateX(${clampedX}px)`;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1236,21 +1261,126 @@ ${memorySummary}
       isBusy = false;
     }
 
+    let lastTapActionIdx = -1;
+    let actionRelaxTimer = null;
+
     function handlePetTap() {
       state.petCount += 1;
       state.bondPoints += 5;
-      const reactions = [
-        { em: 'wave', msg: `えへへ、${getUserCallName()}になでられちゃった！💕` },
-        { em: 'excited', msg: 'わぁい！元気100倍だよー！✨' },
-        { em: 'happy', msg: 'くすぐったいけど、すっごくうれしいよ！' }
+      const name = getUserCallName();
+      const actionPatterns = [
+        { em: 'wave',      icon: '✋', msg: `えへへ、${name}になでられちゃった！アンテナまで嬉しいよ！💕` },
+        { em: 'excited',   icon: '🤩', msg: 'わぁい！大喜びジャンプだーっ！エネルギー満タンだよ！✨' },
+        { em: 'inspect',   icon: '🔍', msg: 'むむっ、工場のボルトも異常なし！バッチリ点検完了だよ！🔧' },
+        { em: 'working',   icon: '💻', msg: 'カタカタカタ…今日の工場日誌をメモリーに記録してるよ！🧠' },
+        { em: 'curious',   icon: '🤔', msg: `ん？${name}、なにか面白いこと思いついたの？教えてよ！` },
+        { em: 'surprised', icon: '⚡', msg: 'うひゃっ！？そこはセンサーがくすぐったいよー！' }
       ];
-      const r = pick(reactions);
-      setEmotion(r.em, true);
+
+      let nextIdx = Math.floor(Math.random() * actionPatterns.length);
+      if (nextIdx === lastTapActionIdx) {
+        nextIdx = (nextIdx + 1) % actionPatterns.length;
+      }
+      lastTapActionIdx = nextIdx;
+
+      const action = actionPatterns[nextIdx];
+      setEmotion(action.em, true);
       const statusLine = document.getElementById('stage-status-line');
-      if (statusLine) statusLine.textContent = r.msg;
-      showToast(`✋ ${r.msg}`);
+      if (statusLine) statusLine.textContent = action.msg;
+      showToast(`${action.icon} ${action.msg}`);
       saveState();
       renderStats();
+
+      // Relax back to happy after 3.8s if no new interaction happens
+      clearTimeout(actionRelaxTimer);
+      actionRelaxTimer = setTimeout(() => {
+        if (!dragState.active && !isBusy && state.emotion === action.em) {
+          setEmotion('happy', false);
+        }
+      }, 3800);
+    }
+
+    function bindStageDragAndTap(el) {
+      if (!el) return;
+
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== undefined && e.button !== 0) return;
+        clearTimeout(actionRelaxTimer);
+        dragState.active = true;
+        dragState.moved = false;
+        dragState.pointerId = e.pointerId;
+        dragState.startX = e.clientX;
+        dragState.startPosX = charPosX;
+        dragState.lastX = e.clientX;
+        dragState.speed = 0;
+        dragState.lastMoveTs = performance.now();
+        try { el.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      el.addEventListener('pointermove', e => {
+        if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+        const totalDx = e.clientX - dragState.startX;
+        const stepDx = e.clientX - dragState.lastX;
+
+        if (!dragState.moved && Math.abs(totalDx) > 6) {
+          dragState.moved = true;
+          const statusLine = document.getElementById('stage-status-line');
+          if (statusLine) statusLine.textContent = 'うわーっ！工場ダッシュだーー！！🏃💨';
+        }
+
+        if (dragState.moved) {
+          const now = performance.now();
+          if (Math.abs(stepDx) > 0.5) {
+            dragState.dir = stepDx > 0 ? 1 : -1;
+            dragState.speed = Math.abs(stepDx);
+            dragState.lastMoveTs = now;
+          }
+          charPosX = Math.max(-100, Math.min(100, dragState.startPosX + totalDx));
+          dragState.lastX = e.clientX;
+
+          // Occasional dust puff while running fast
+          if (dragState.speed > 4 && now - dragState.lastDustTs > 360) {
+            dragState.lastDustTs = now;
+            spawnParticles(['💨']);
+          }
+        }
+      });
+
+      const finishPointer = e => {
+        if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+        const wasDragged = dragState.moved;
+        dragState.active = false;
+        dragState.moved = false;
+        dragState.pointerId = null;
+        try { el.releasePointerCapture(e.pointerId); } catch {}
+
+        if (wasDragged) {
+          state.bondPoints += 2;
+          const postMsgs = [
+            'ふぅー！いっぱい走ったー！🏃✨',
+            'こっちの場所もチェック完了だよ！🔧',
+            'わくわく！工場の運動って楽しいね！⚡'
+          ];
+          const msg = pick(postMsgs);
+          const statusLine = document.getElementById('stage-status-line');
+          if (statusLine) statusLine.textContent = msg;
+          setEmotion('happy', false);
+          spawnParticles(['💨', '✨']);
+          saveState();
+          renderStats();
+        } else {
+          handlePetTap();
+        }
+      };
+
+      el.addEventListener('pointerup', finishPointer);
+      el.addEventListener('pointercancel', finishPointer);
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handlePetTap();
+        }
+      });
     }
 
     // ==================== EVENT WIRING ====================
@@ -1282,8 +1412,8 @@ ${memorySummary}
         btn.addEventListener('click', () => handleSendMessage(btn.dataset.quick));
       });
 
-      document.getElementById('desktop-pet-stage')?.addEventListener('click', handlePetTap);
-      document.getElementById('mobile-pet-btn')?.addEventListener('click', handlePetTap);
+      bindStageDragAndTap(document.getElementById('desktop-pet-stage'));
+      bindStageDragAndTap(document.getElementById('mobile-pet-btn'));
 
       // Theme toggle
       const toggleTheme = () => applyTheme(!document.documentElement.classList.contains('dark'));
