@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ふちゅりんチャット — 整備工場のロボットとおしゃべり！</title>
+  <meta name="description" content="整備工場にいる活発な自動車整備ロボット「ふちゅりん」と会話できるWebチャットアプリ。9種類のドット絵アニメーション・表情変化と記憶ノート機能付き。" />
+  <meta name="theme-color" content="#1e293b" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --success: #10b981;
+      --error: #ef4444;
+      --code-foreground: #0f766e;
+    }
+
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #14b8a6;
+      --primary-foreground: #042f2e;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --success: #34d399;
+      --error: #f87171;
+      --code-foreground: #5eead4;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    @keyframes particleFloat {
+      0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+      25% { opacity: 1; transform: translateY(-6px) scale(1.08); }
+      100% { opacity: 0; transform: translateY(-38px) scale(0.85); }
+    }
+    @keyframes msgIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .particle-pop { animation: particleFloat 1.25s ease-out forwards; }
+    .msg-enter { animation: msgIn 0.24s ease-out forwards; }
+    .typing-dot { animation: dotPulse 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="h-[100dvh] max-h-[100dvh] w-full flex flex-col md:flex-row overflow-hidden">
+
+    <!-- ==================== MOBILE / NARROW HEADER + LARGE GARAGE STAGE ==================== -->
+    <div class="md:hidden shrink-0 bg-[var(--card)] border-b border-[var(--border)] flex flex-col">
+      <header class="px-3 py-2 flex items-center justify-between gap-2 border-b border-[var(--border)]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base">🔧</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm font-bold truncate">ふちゅりん</h1>
+              <span id="mobile-emotion-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">✨ げんき</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+              <span>整備工場のロボット</span>
+              <span>・</span>
+              <span id="mobile-bond-label">なかよし Lv.1</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="mobile-open-memory" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
+            🧠 <span id="mobile-memory-count">0</span>
+          </button>
+          <button id="mobile-toggle-stage" type="button" title="ステージの開閉" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
+            ▲
+          </button>
+          <button id="mobile-theme-btn" type="button" aria-label="テーマ切替" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
+            🌙
+          </button>
+          <button id="mobile-open-settings" type="button" aria-label="設定" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-sm hover:opacity-90 transition">
+            ⚙️
+          </button>
+        </div>
+      </header>
+
+      <!-- Large Mobile Garage Stage -->
+      <div id="mobile-garage-stage" class="relative w-full h-60 overflow-hidden select-none flex flex-col items-center justify-end pb-2">
+        <!-- Garage Workshop Backdrop -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 420 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="mWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <radialGradient id="mLampGlow" cx="50%" cy="16%" r="62%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="420" height="240" fill="url(#mWall)"/>
+          <rect x="70" y="24" width="280" height="150" rx="4" fill="#475569" opacity="0.55"/>
+          <g stroke="#1e293b" stroke-width="2" opacity="0.55">
+            <line x1="70" y1="44" x2="350" y2="44"/><line x1="70" y1="64" x2="350" y2="64"/>
+            <line x1="70" y1="84" x2="350" y2="84"/><line x1="70" y1="104" x2="350" y2="104"/>
+            <line x1="70" y1="124" x2="350" y2="124"/><line x1="70" y1="144" x2="350" y2="144"/>
+          </g>
+          <rect x="12" y="56" width="46" height="74" rx="4" fill="#0f172a" opacity="0.5" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M24 72 L24 108" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+          <path d="M38 76 L38 104" stroke="#facc15" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+          <rect x="362" y="106" width="46" height="68" rx="4" fill="#b91c1c" opacity="0.68" stroke="#7f1d1d" stroke-width="1.5"/>
+          <line x1="368" y1="124" x2="402" y2="124" stroke="#fca5a5" stroke-width="2" opacity="0.5"/>
+          <line x1="368" y1="142" x2="402" y2="142" stroke="#fca5a5" stroke-width="2" opacity="0.5"/>
+          <line x1="210" y1="0" x2="210" y2="14" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M188 22 Q210 10 232 22 Z" fill="#f59e0b"/>
+          <rect width="420" height="240" fill="url(#mLampGlow)"/>
+          <rect x="0" y="174" width="420" height="66" fill="#1e293b"/>
+          <rect x="0" y="174" width="420" height="5" fill="#facc15" opacity="0.8"/>
+          <g fill="#0f172a" opacity="0.7">
+            <polygon points="10,174 26,174 18,179 2,179"/><polygon points="50,174 66,174 58,179 42,179"/>
+            <polygon points="90,174 106,174 98,179 82,179"/><polygon points="310,174 326,174 318,179 302,179"/>
+            <polygon points="350,174 366,174 358,179 342,179"/><polygon points="390,174 406,174 398,179 382,179"/>
+          </g>
+        </svg>
+
+        <div id="mobile-stage-glow" class="absolute inset-x-16 top-6 bottom-6 rounded-full opacity-25 blur-2xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
+
+        <!-- BIG Animated Pixel-Art Fuchurin -->
+        <button id="mobile-pet-btn" type="button" title="タップしてふちゅりんをなでる" class="relative z-10 w-full h-44 flex items-end justify-center cursor-pointer active:scale-95 transition-transform focus:outline-none">
+          <div id="mobile-particle-layer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+          <canvas id="mobile-sprite-canvas" width="105" height="114" class="pixel-art w-[166px] h-[180px] drop-shadow-[0_8px_12px_rgba(0,0,0,0.45)] transition-transform duration-150"></canvas>
+        </button>
+
+        <!-- Expression Switcher -->
+        <div class="relative z-10 flex items-center gap-1 bg-black/45 backdrop-blur-sm px-2 py-1 rounded-full border border-white/15 overflow-x-auto max-w-[96%]">
+          <button data-expr="happy" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="げんき">😊</button>
+          <button data-expr="excited" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="わくわく">🤩</button>
+          <button data-expr="wave" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="てれ・あいさつ">🥰</button>
+          <button data-expr="curious" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="きょとん">🤔</button>
+          <button data-expr="working" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="パソコン作業">💻</button>
+          <button data-expr="inspect" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="整備・点検">🔍</button>
+          <button data-expr="run" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="ダッシュ">🏃</button>
+          <button data-expr="surprised" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="びっくり">😲</button>
+          <button data-expr="sad" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="しんぱい">🥺</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DESKTOP LEFT PANEL (BIG GARAGE STAGE & MEMORY) ==================== -->
+    <aside class="hidden md:flex md:w-[400px] lg:w-[430px] shrink-0 flex-col bg-[var(--card)] border-r border-[var(--border)] overflow-hidden">
+      <!-- Pet Header -->
+      <div class="px-5 pt-3.5 pb-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight">🔧 ふちゅりん</h1>
+            <span id="desktop-emotion-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">✨ げんき</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">整備工場の自動車整備ロボット（ボク）</p>
+        </div>
+        <div class="text-right">
+          <div id="desktop-bond-level" class="text-xs font-semibold text-[var(--primary)]">なかよし Lv.1</div>
+          <div class="w-24 h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden mt-1 border border-[var(--border)]">
+            <div id="desktop-bond-bar" class="h-full bg-[var(--primary)] transition-all duration-500" style="width: 15%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GIANT Interactive Garage Stage -->
+      <div class="relative w-full h-80 flex flex-col items-center justify-end pb-2.5 border-b border-[var(--border)] select-none overflow-hidden shrink-0">
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 430 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="dWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <radialGradient id="dLampGlow" cx="50%" cy="14%" r="62%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="430" height="320" fill="url(#dWall)"/>
+          <rect x="74" y="30" width="282" height="196" rx="5" fill="#475569" opacity="0.55"/>
+          <g stroke="#1e293b" stroke-width="2" opacity="0.55">
+            <line x1="74" y1="54" x2="356" y2="54"/><line x1="74" y1="78" x2="356" y2="78"/>
+            <line x1="74" y1="102" x2="356" y2="102"/><line x1="74" y1="126" x2="356" y2="126"/>
+            <line x1="74" y1="150" x2="356" y2="150"/><line x1="74" y1="174" x2="356" y2="174"/>
+            <line x1="74" y1="198" x2="356" y2="198"/>
+          </g>
+          <rect x="14" y="68" width="48" height="90" rx="4" fill="#0f172a" opacity="0.5" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M26 84 L26 132" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+          <path d="M40 90 L40 128" stroke="#facc15" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+          <circle cx="50" cy="100" r="5.5" fill="none" stroke="#94a3b8" stroke-width="2" opacity="0.65"/>
+          <rect x="368" y="136" width="48" height="90" rx="4" fill="#b91c1c" opacity="0.68" stroke="#7f1d1d" stroke-width="1.5"/>
+          <line x1="374" y1="156" x2="410" y2="156" stroke="#fca5a5" stroke-width="2" opacity="0.55"/>
+          <line x1="374" y1="176" x2="410" y2="176" stroke="#fca5a5" stroke-width="2" opacity="0.55"/>
+          <line x1="374" y1="196" x2="410" y2="196" stroke="#fca5a5" stroke-width="2" opacity="0.55"/>
+          <line x1="215" y1="0" x2="215" y2="16" stroke="#94a3b8" stroke-width="2.5"/>
+          <path d="M188 26 Q215 12 242 26 Z" fill="#f59e0b"/>
+          <rect width="430" height="320" fill="url(#dLampGlow)"/>
+          <rect x="0" y="226" width="430" height="94" fill="#1e293b"/>
+          <rect x="0" y="226" width="430" height="6" fill="#facc15" opacity="0.8"/>
+          <g fill="#0f172a" opacity="0.7">
+            <polygon points="10,226 28,226 20,232 2,232"/><polygon points="52,226 70,226 62,232 44,232"/>
+            <polygon points="94,226 112,226 104,232 86,232"/><polygon points="316,226 334,226 326,232 308,232"/>
+            <polygon points="358,226 376,226 368,232 350,232"/><polygon points="400,226 418,226 410,232 392,232"/>
+          </g>
+        </svg>
+
+        <div id="stage-glow" class="absolute inset-x-12 top-8 bottom-10 rounded-full opacity-25 blur-2xl transition-colors duration-500 pointer-events-none" style="background: #2dd4bf;"></div>
+
+        <!-- BIG Animated Pixel-Art Fuchurin -->
+        <button id="desktop-pet-stage" type="button" title="クリックしてふちゅりんをなでる" class="relative z-10 w-full h-56 flex items-end justify-center cursor-pointer group focus:outline-none">
+          <div id="particle-layer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+          <canvas id="desktop-sprite-canvas" width="105" height="114" class="pixel-art w-[202px] h-[220px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 group-hover:scale-105 group-active:scale-95"></canvas>
+        </button>
+
+        <p id="stage-status-line" class="relative z-10 text-xs text-slate-200 bg-black/40 backdrop-blur-sm px-3 py-0.5 rounded-full mb-1.5">
+          クリックするとボクをなでられるよ！
+        </p>
+
+        <!-- Expression Switcher (All 9 MOD animations!) -->
+        <div class="relative z-10 flex items-center justify-center gap-1 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/15" role="group" aria-label="アニメーション切替">
+          <button data-expr="happy" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="げんき">😊</button>
+          <button data-expr="excited" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="わくわく">🤩</button>
+          <button data-expr="wave" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="てれ・あいさつ">🥰</button>
+          <button data-expr="curious" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="きょとん">🤔</button>
+          <button data-expr="working" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="パソコン作業">💻</button>
+          <button data-expr="inspect" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="整備・点検">🔍</button>
+          <button data-expr="run" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="ダッシュ">🏃</button>
+          <button data-expr="surprised" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="びっくり">😲</button>
+          <button data-expr="sad" class="expr-pill px-1.5 py-0.5 rounded-full text-xs hover:bg-white/20 transition" title="しんぱい">🥺</button>
+        </div>
+      </div>
+
+      <!-- Left Panel Tabs -->
+      <div class="px-4 pt-2.5 flex items-center gap-1 border-b border-[var(--border)] shrink-0">
+        <button id="tab-memory-btn" type="button" class="flex-1 pb-2 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] transition">
+          🧠 記憶ノート <span id="tab-memory-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-[var(--secondary)] text-xs">0</span>
+        </button>
+        <button id="tab-care-btn" type="button" class="flex-1 pb-2 text-xs font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+          🔧 工場ふれあい
+        </button>
+      </div>
+
+      <!-- Tab: Memory Notebook -->
+      <div id="panel-memory" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="p-3 border-b border-[var(--border)] flex gap-1.5 shrink-0">
+          <input id="manual-memory-input" type="text" placeholder="覚えてほしいことを追加（例: コーヒーが好き）" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+          <button id="manual-memory-add" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition shrink-0">追加</button>
+        </div>
+        <div id="desktop-memory-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
+      </div>
+
+      <!-- Tab: Care & Stats -->
+      <div id="panel-care" class="hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button data-care="pet" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
+            <div class="text-lg">✋</div>
+            <div class="text-xs font-semibold mt-1">頭をなでる</div>
+            <div class="text-xs text-[var(--muted-foreground)]">ごきげんアップ</div>
+          </button>
+          <button data-care="snack" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
+            <div class="text-lg">⚡</div>
+            <div class="text-xs font-semibold mt-1">充電＆オイル差し</div>
+            <div class="text-xs text-[var(--muted-foreground)]">エネルギー満タン！</div>
+          </button>
+          <button data-care="play" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
+            <div class="text-lg">🔧</div>
+            <div class="text-xs font-semibold mt-1">いっしょに整備</div>
+            <div class="text-xs text-[var(--muted-foreground)]">虫めがねで点検！</div>
+          </button>
+          <button data-care="recall" class="care-action-btn p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition text-left">
+            <div class="text-lg">🧠</div>
+            <div class="text-xs font-semibold mt-1">メモリー確認</div>
+            <div class="text-xs text-[var(--muted-foreground)]">覚えてることを聞く</div>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="font-semibold">ふちゅりんの工場日誌</div>
+          <div class="flex justify-between text-[var(--muted-foreground)]">
+            <span>おしゃべり回数</span>
+            <span id="stat-msg-count" class="font-mono text-[var(--foreground)]">0回</span>
+          </div>
+          <div class="flex justify-between text-[var(--muted-foreground)]">
+            <span>なでた回数</span>
+            <span id="stat-pet-count" class="font-mono text-[var(--foreground)]">0回</span>
+          </div>
+          <div class="flex justify-between text-[var(--muted-foreground)]">
+            <span>覚えている記憶</span>
+            <span id="stat-mem-count" class="font-mono text-[var(--foreground)]">0件</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CHAT PANEL ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--background)]">
+      <!-- Desktop Top Bar -->
+      <div class="hidden md:flex shrink-0 h-14 px-5 bg-[var(--card)] border-b border-[var(--border)] items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--success)] shrink-0"></span>
+          <span class="text-sm font-semibold truncate">整備工場のふちゅりんとおしゃべり</span>
+          <span id="ai-mode-pill" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)] whitespace-nowrap">内蔵エンジン</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="desktop-theme-btn" type="button" title="ライト/ダーク切替" class="px-2.5 py-1.5 rounded-xl text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
+            🌙
+          </button>
+          <button id="desktop-open-settings" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition flex items-center gap-1.5">
+            <span>⚙️</span><span>設定・AI連携</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Message Feed -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-6 py-4 space-y-4"></div>
+
+      <!-- Typing Indicator -->
+      <div id="typing-indicator" class="hidden px-4 sm:px-6 pb-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+          <span>ふちゅりんがパソコンで考え中</span>
+          <span class="flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] typing-dot"></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Quick Chips & Input -->
+      <div class="shrink-0 bg-[var(--card)] border-t border-[var(--border)] px-3 sm:px-5 py-3 space-y-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5 whitespace-nowrap">
+          <button data-quick="なでなで" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">✋ なでる</button>
+          <button data-quick="充電とオイル差しするよ！" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">⚡ 充電＆オイル</button>
+          <button data-quick="いっしょに車の整備しよう！" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">🔧 いっしょに整備</button>
+          <button data-quick="工場を探検して遊ぼう！" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">🏃 工場探検</button>
+          <button data-quick="ボクのこと何覚えてる？" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">🧠 何覚えてる？</button>
+          <button data-quick="ちょっと疲れちゃった…" type="button" class="quick-chip px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition">😮‍💨 疲れた…</button>
+        </div>
+
+        <form id="chat-form" class="flex items-end gap-2">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="整備工場のふちゅりんに話しかけてみよう…（例：〇〇って呼んで、車が大好き！）"
+            class="flex-1 min-w-0 resize-none max-h-28 px-3.5 py-2.5 text-sm rounded-2xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          ></textarea>
+          <button
+            id="send-btn"
+            type="submit"
+            class="px-4 py-2.5 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-95 transition shrink-0"
+          >
+            送信
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MOBILE MEMORY DRAWER ==================== -->
+  <div id="mobile-memory-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md max-h-[82vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold">🧠 ふちゅりんの記憶ノート</span>
+          <span id="mobile-modal-bond" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--primary)] font-semibold">Lv.1</span>
+        </div>
+        <button id="close-mobile-memory" type="button" class="w-8 h-8 rounded-lg bg-[var(--secondary)] text-sm flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-3 border-b border-[var(--border)] flex gap-1.5">
+        <input id="mobile-memory-input" type="text" placeholder="覚えてほしいことを追加…" class="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        <button id="mobile-memory-add" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">追加</button>
+      </div>
+      <div id="mobile-memory-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[88vh] bg-[var(--card)] border border-[var(--border)] rounded-2xl flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <h2 class="text-sm font-bold">⚙️ ふちゅりん設定</h2>
+        <button id="close-settings" type="button" class="w-8 h-8 rounded-lg bg-[var(--secondary)] text-sm flex items-center justify-center hover:opacity-80">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs">
+        <div class="space-y-1.5">
+          <label for="setting-username" class="block font-semibold text-[var(--foreground)]">ふちゅりんからの呼ばれ方</label>
+          <input id="setting-username" type="text" placeholder="例：たろう、マスター（未設定だと「キミ」）" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+          <label for="setting-gemini-key" class="block font-semibold text-[var(--foreground)]">Gemini APIキー（任意・さらに自由なAI会話用）</label>
+          <p class="text-[var(--muted-foreground)] leading-relaxed">
+            未入力でも「内蔵エンジン」で会話＆自動記憶機能が遊べます。Gemini APIキーを入力すると、ふちゅりんが完全フリー会話＋AI自動記憶＆アニメーション判定で応答します（キーはこのブラウザ内にのみ保存され、外部サーバーには送信されません）。
+          </p>
+          <input id="setting-gemini-key" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+          <div class="text-[var(--muted-foreground)]">モデル: <code class="text-[var(--code-foreground)]">gemini-2.5-flash</code></div>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold text-[var(--error)]">データのリセット</div>
+            <div class="text-[var(--muted-foreground)]">会話履歴と記憶ノートを初期化します</div>
+          </div>
+          <button id="reset-all-btn" type="button" class="px-3 py-1.5 rounded-xl border border-[var(--error)] text-[var(--error)] hover:opacity-80 transition shrink-0">
+            初期化
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-[var(--border)] flex justify-end gap-2">
+        <button id="save-settings-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+          保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 translate-y-[-8px]">
+    <div id="toast-inner" class="px-4 py-2 rounded-full bg-[var(--card)] border border-[var(--primary)] text-xs font-semibold shadow-lg flex items-center gap-2"></div>
+  </div>
+
+  <script>
+    // ==================== SPRITESHEET CONFIGURATION (840x1024, 9 rows) ====================
+    const SPRITE_URL = './assets/spritesheet.png';
+    const CELL_W = 105;
+
+    // Exact measured row slices from spritesheet.png
+    const SPRITE_ROWS = [
+      { y: 0,   h: 114 }, // Row 0: Idle / Sitting & smiling (6 frames)
+      { y: 114, h: 114 }, // Row 1: Running right (8 frames)
+      { y: 228, h: 113 }, // Row 2: Running left (8 frames)
+      { y: 341, h: 114 }, // Row 3: Waving happily ^ ^ (4 frames)
+      { y: 455, h: 114 }, // Row 4: Jumping for joy! (5 frames)
+      { y: 569, h: 114 }, // Row 5: Shocked / Worried / Crying (8 frames)
+      { y: 683, h: 113 }, // Row 6: Curious ? (6 frames)
+      { y: 796, h: 114 }, // Row 7: Typing on laptop (6 frames)
+      { y: 910, h: 114 }  // Row 8: Magnifying glass & checklist (6 frames)
+    ];
+
+    const EMOTIONS = {
+      happy:     { label: 'げんき',         emoji: '✨', glow: '#2dd4bf', row: 0, frames: [0, 1, 2, 3, 4, 5],       fps: 4.5, miniCol: 3, hint: 'ボクいつでも元気いっぱいだよ！' },
+      excited:   { label: 'わくわく',       emoji: '🤩', glow: '#f59e0b', row: 4, frames: [0, 1, 2, 3, 4, 2, 4],    fps: 7,   miniCol: 2, hint: 'うわぁー！すっごく楽しいね！！' },
+      wave:      { label: 'てれ・あいさつ', emoji: '🥰', glow: '#f472b6', row: 3, frames: [0, 1, 2, 3],             fps: 5.5, miniCol: 1, hint: 'えへへ…なでられるの大好きだよ！' },
+      curious:   { label: 'きょとん',       emoji: '🤔', glow: '#a78bfa', row: 6, frames: [0, 1, 2, 3, 4, 5],       fps: 6,   miniCol: 1, hint: 'ん？それってもっと詳しく教えてよ！' },
+      working:   { label: 'メモリー作業中', emoji: '💻', glow: '#38bdf8', row: 7, frames: [0, 1, 2, 3, 4, 5],       fps: 8,   miniCol: 0, hint: 'カタカタ…しっかり記録してるよ！' },
+      inspect:   { label: '整備・点検中',   emoji: '🔍', glow: '#10b981', row: 8, frames: [0, 1, 2, 3, 4, 5],       fps: 6,   miniCol: 2, hint: 'よーし、隅々までチェックするぞ！' },
+      run:       { label: '工場ダッシュ',   emoji: '🏃', glow: '#fb923c', row: 1, frames: [0, 1, 2, 3, 4, 5, 6, 7], fps: 10,  miniCol: 0, hint: '工場の中をダッシュだー！！' },
+      surprised: { label: 'びっくり',       emoji: '😲', glow: '#fb923c', row: 5, frames: [0, 0, 1, 0],             fps: 5,   miniCol: 0, hint: 'ええっ！？ほんとに！？' },
+      sad:       { label: 'しんぱい',       emoji: '🥺', glow: '#60a5fa', row: 5, frames: [1, 2, 3, 4, 5, 6, 7],    fps: 5,   miniCol: 1, hint: 'だいじょうぶ？ボクがそばにいるからね。' }
+    };
+
+    const CATEGORY_META = {
+      profile: { label: 'キミのこと', icon: '👤' },
+      like:    { label: '好きなこと', icon: '💛' },
+      dislike: { label: '苦手なこと', icon: '💦' },
+      episode: { label: '思い出',     icon: '📖' },
+      memo:    { label: 'メモ',       icon: '📌' }
+    };
+
+    // ==================== SAFE STORAGE & THEME ====================
+    const STORAGE_KEY = 'fuchurin_chat_state_v2';
+    const safeStorage = {
+      get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { window.localStorage.setItem(k, v); } catch {} },
+      remove(k) { try { window.localStorage.removeItem(k); } catch {} }
+    };
+
+    function initTheme() {
+      const saved = safeStorage.get('fuchurin_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved ? saved === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      safeStorage.set('fuchurin_theme', isDark ? 'dark' : 'light');
+      const icon = isDark ? '☀️' : '🌙';
+      const dBtn = document.getElementById('desktop-theme-btn');
+      const mBtn = document.getElementById('mobile-theme-btn');
+      if (dBtn) dBtn.textContent = icon;
+      if (mBtn) mBtn.textContent = icon;
+    }
+
+    // ==================== STATE ====================
+    function createInitialState() {
+      return {
+        userName: '',
+        emotion: 'wave',
+        bondPoints: 10,
+        petCount: 0,
+        msgCount: 0,
+        geminiApiKey: '',
+        memories: [],
+        messages: [
+          {
+            id: 'welcome-1',
+            sender: 'fuchurin',
+            text: 'やっほー！整備工場へようこそ！ボク、自動車整備ロボットのふちゅりんだよ！🔧✨\nちょうど今、工具の点検が終わったところなんだ！\nキミの名前とか、好きなこと教えてくれたらボクのメモリーにしっかり保存するよ！',
+            emotion: 'wave',
+            time: formatTime(new Date()),
+            learned: []
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      const raw = safeStorage.get(STORAGE_KEY);
+      if (!raw) return createInitialState();
+      try {
+        const parsed = JSON.parse(raw);
+        return { ...createInitialState(), ...parsed };
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      const toSave = { ...state, messages: state.messages.slice(-80) };
+      safeStorage.set(STORAGE_KEY, JSON.stringify(toSave));
+    }
+
+    function formatTime(date) {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getUserCallName() {
+      return state.userName ? state.userName : 'キミ';
+    }
+
+    function getBondInfo() {
+      const pts = state.bondPoints || 0;
+      const level = Math.floor(pts / 50) + 1;
+      const progress = Math.round(((pts % 50) / 50) * 100);
+      return { level, progress, pts };
+    }
+
+    // ==================== SPRITE ANIMATION LOOP ====================
+    const spriteImg = new Image();
+    spriteImg.src = SPRITE_URL;
+    let spriteLoaded = false;
+    spriteImg.onload = () => { spriteLoaded = true; };
+
+    let animFrameIdx = 0;
+    let lastFrameTime = 0;
+    let runPos = 0;
+    let runDir = 1; // 1 = right (Row 1), -1 = left (Row 2)
+
+    function drawSpriteCanvases(now) {
+      requestAnimationFrame(drawSpriteCanvases);
+      if (!spriteLoaded) return;
+
+      const em = EMOTIONS[state.emotion] || EMOTIONS.happy;
+      const interval = 1000 / (em.fps || 5);
+      if (now - lastFrameTime >= interval) {
+        animFrameIdx = (animFrameIdx + 1) % em.frames.length;
+        lastFrameTime = now;
+      }
+
+      let rowIndex = em.row;
+      let offsetX = 0;
+      if (state.emotion === 'run') {
+        runPos += runDir * 1.45;
+        if (runPos > 62) { runPos = 62; runDir = -1; }
+        if (runPos < -62) { runPos = -62; runDir = 1; }
+        rowIndex = runDir === 1 ? 1 : 2;
+        offsetX = runPos;
+      } else {
+        runPos = 0;
+        runDir = 1;
+      }
+
+      const rowDef = SPRITE_ROWS[rowIndex] || SPRITE_ROWS[0];
+      const colIndex = em.frames[animFrameIdx % em.frames.length] || 0;
+      const sx = colIndex * CELL_W;
+      const sy = rowDef.y;
+      const sh = rowDef.h;
+
+      ['desktop-sprite-canvas', 'mobile-sprite-canvas'].forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        canvas.style.transform = `translateX(${offsetX}px)`;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(spriteImg, sx, sy, CELL_W, sh, 0, 0, CELL_W, 114);
+      });
+    }
+    requestAnimationFrame(drawSpriteCanvases);
+
+    function renderMiniAvatarStyle(emotion) {
+      const em = EMOTIONS[emotion] || EMOTIONS.happy;
+      const row = em.row;
+      const col = em.miniCol || 0;
+      const posX = (col / 7) * 100;
+      const posY = (row / 8) * 100;
+      return `background-image:url('${SPRITE_URL}');background-size:800% 900%;background-position:${posX}% ${posY}%;`;
+    }
+
+    // ==================== MEMORY ENGINE ====================
+    function addMemory(category, text, silent = false) {
+      const clean = (text || '').trim().replace(/[。！!？?]+$/, '');
+      if (!clean || clean.length < 2) return null;
+      if (state.memories.some(m => m.text === clean)) return null;
+      const item = {
+        id: 'mem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        category: CATEGORY_META[category] ? category : 'memo',
+        text: clean,
+        createdAt: new Date().toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
+      };
+      state.memories.unshift(item);
+      state.bondPoints += 8;
+      saveState();
+      renderMemories();
+      renderStats();
+      if (!silent) showToast(`🧠 記憶したよ！「${clean}」`);
+      return item;
+    }
+
+    function deleteMemory(id) {
+      state.memories = state.memories.filter(m => m.id !== id);
+      saveState();
+      renderMemories();
+      renderStats();
+    }
+
+    function extractMemoriesFromText(text) {
+      const learned = [];
+      const t = text.trim();
+
+      const namePatterns = [
+        /(?:ボク|ぼく|僕|私|わたし|俺|おれ|名前)は[「『]?([^\s、。！？「」『』]{1,12})[」』]?(?:って呼んで|と呼んで|だよ|です|っていいます|といいます)/,
+        /[「『]?([^\s、。！？「」『』]{1,12})[」』]?(?:って呼んで|と呼んで)/,
+        /名前は[「『]?([^\s、。！？「」『』]{1,12})[」』]?/
+      ];
+      for (const re of namePatterns) {
+        const m = t.match(re);
+        if (m && m[1] && !['ふちゅりん', 'キミ', 'きみ', 'あなた'].includes(m[1])) {
+          const newName = m[1];
+          if (state.userName !== newName) {
+            state.userName = newName;
+            const mem = addMemory('profile', `呼び名は「${newName}」`, true);
+            if (mem) learned.push(mem);
+          }
+          break;
+        }
+      }
+
+      const likePatterns = [
+        /([^\s、。！？]{1,18})(?:が|を)(?:すごく|めっちゃ|超|一番|いちばん|大)?好き(?:なんだ|だよ|です|！|!|$)/,
+        /([^\s、。！？]{1,18})にハマって(?:る|いる)/,
+        /好きな(?:もの|食べ物|こと|車)は([^\s、。！？]{1,18})/
+      ];
+      for (const re of likePatterns) {
+        const m = t.match(re);
+        if (m && m[1]) {
+          const subject = m[1].replace(/^(ボク|ぼく|僕|私|わたし|俺|おれ)は/, '');
+          if (subject && subject.length >= 1 && !['ふちゅりん', 'キミ'].includes(subject)) {
+            const mem = addMemory('like', `${subject}が好き`, true);
+            if (mem) learned.push(mem);
+            break;
+          }
+        }
+      }
+
+      const dislikeMatch = t.match(/([^\s、。！？]{1,16})(?:が|は)(?:苦手|きらい|嫌い)/);
+      if (dislikeMatch && dislikeMatch[1]) {
+        const subject = dislikeMatch[1].replace(/^(ボク|ぼく|僕|私|わたし|俺|おれ)は/, '');
+        if (subject) {
+          const mem = addMemory('dislike', `${subject}が苦手`, true);
+          if (mem) learned.push(mem);
+        }
+      }
+
+      const rememberMatch = t.match(/(.{2,30})(?:って|を|こと)覚えて(?:て|おいて|ね|！|!)?/);
+      if (rememberMatch && rememberMatch[1] && !t.includes('何覚えてる') && !t.includes('なに覚えてる')) {
+        const cleaned = rememberMatch[1].replace(/^(これ|ねえ|あのね|あと)、?/, '').trim();
+        if (cleaned.length >= 2) {
+          const mem = addMemory('memo', cleaned, true);
+          if (mem) learned.push(mem);
+        }
+      }
+
+      const epMatch = t.match(/(?:今日|きょう|さっき|昨日|きのう)(?:ね、?)?(.{4,28}?(?:した|行った|食べた|買った|作った|見た|遊んだ|頑張った|がんばった))/);
+      if (epMatch && epMatch[1]) {
+        const mem = addMemory('episode', epMatch[1].trim(), true);
+        if (mem) learned.push(mem);
+      }
+
+      return learned;
+    }
+
+    // ==================== BUILT-IN MECHANIC ROBOT ENGINE ====================
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function buildLocalReply(userText, learned) {
+      const name = getUserCallName();
+      const t = userText.trim();
+      const lower = t.toLowerCase();
+
+      if (learned.length > 0) {
+        const first = learned[0];
+        if (first.category === 'profile') {
+          return {
+            emotion: 'excited',
+            reply: `わぁー！${name}っていうんだね！すっごくいい名前！✨\nボクのメモリーにしっかり登録したよ！これからは「${name}」って呼ぶね！よろしく、${name}！`
+          };
+        }
+        if (first.category === 'like') {
+          return {
+            emotion: 'working',
+            reply: `へぇー！${name}は「${first.text}」なんだね！✨\nカタカタ…バッチリ記憶ノートに保存したよ！今度もっと詳しく教えてよ！`
+          };
+        }
+        if (first.category === 'dislike') {
+          return {
+            emotion: 'working',
+            reply: `なるほど〜、「${first.text}」なんだね！了解っ！\nメモリーに書き留めたから気をつけるね。教えてくれてありがとう、${name}！`
+          };
+        }
+        if (first.category === 'episode') {
+          return {
+            emotion: 'happy',
+            reply: `おおっ！「${first.text}」んだね！すっごくいいじゃん！✨\nボクの工場日誌に思い出としてしまっておくね！どうだった？楽しかった？`
+          };
+        }
+        return {
+          emotion: 'working',
+          reply: `了解っ！「${first.text}」だね！パソコンでバッチリ記録したよ！🧠✨\nボク、${name}のことはどんどん覚えていきたいんだ！`
+        };
+      }
+
+      if (t.includes('覚えてる') || t.includes('おぼえてる') || t.includes('記憶') || t.includes('思い出')) {
+        if (state.memories.length === 0) {
+          return {
+            emotion: 'inspect',
+            reply: `うーんと…メモリーをチェックしたけど、まだ真っ白みたい！🔍\n${name}の名前とか、好きなこと、今日あったこと教えてくれたらボクどんどん覚えるよ！`
+          };
+        }
+        const top = state.memories.slice(0, 4).map(m => `・${m.text}`).join('\n');
+        return {
+          emotion: 'inspect',
+          reply: `ふふん、ボクのメモリー点検バッチリだよ〜！ちゃんと覚えてるんだから！🔍✨\n${top}\n${state.memories.length > 4 ? `ほかにも全部で${state.memories.length}個覚えてるよ！` : ''}もっともっと${name}のこと知りたいな！`
+        };
+      }
+
+      if (t.includes('なで') || t.includes('よしよし') || t.includes('かわいい') || t.includes('可愛い') || t.includes('大好き') || t.includes('すき')) {
+        state.petCount += 1;
+        state.bondPoints += 6;
+        return {
+          emotion: 'wave',
+          reply: pick([
+            `えへへっ…！${name}に頭なでられると、アンテナまでピンッて嬉しくなるんだ〜！💕`,
+            `わっ、急にそういうこと言うの反則だよ〜！でもすっごくうれしい！ボクも${name}のこと大好きだよ！`,
+            `うひゃっ、くすぐったいよ〜！でも${name}の手、あったかいね！えへへ！`
+          ])
+        };
+      }
+
+      if (t.includes('充電') || t.includes('オイル') || t.includes('おやつ') || t.includes('ごはん') || t.includes('食べ') || t.includes('お菓子')) {
+        state.bondPoints += 5;
+        return {
+          emotion: 'excited',
+          reply: pick([
+            `やったーーー！！エネルギー満タン＆関節もピカピカだよーー！！⚡✨\n${name}、ありがとう！これでどんな車でもバッチリ整備できそう！`,
+            `うわーい！最高のオイルとチャージだっ！ギューンって元気100%になったよ！\n${name}も休憩においしいもの食べようよ！`
+          ])
+        };
+      }
+
+      if (t.includes('整備') || t.includes('車') || t.includes('クルマ') || t.includes('タイヤ') || t.includes('点検') || t.includes('スパナ') || t.includes('車検') || t.includes('エンジン')) {
+        state.bondPoints += 5;
+        return {
+          emotion: 'inspect',
+          reply: pick([
+            `よっしゃあ！ボクの出番だね！🔍🔧\n虫めがねと点検シート持って準備バッチリだよ！${name}、まずはタイヤとエンジンルームから一緒にチェックしよう！`,
+            `おおっ、車の話だ！！ボク、整備工場で点検してるときがいちばんワクワクするんだよね！\n今日もピカピカに整備しちゃおうぜ、${name}！`
+          ])
+        };
+      }
+
+      if (t.includes('探検') || t.includes('走') || t.includes('ダッシュ') || t.includes('遊ぼ') || t.includes('あそぼ') || t.includes('冒険')) {
+        return {
+          emotion: 'run',
+          reply: pick([
+            `よっしゃー！！整備工場の中を全力ダッシュだーー！！🏃✨\n${name}もついてきてね！`,
+            `わくわくしてきたー！${name}と一緒なら、工場の中だって大冒険だね！`
+          ])
+        };
+      }
+
+      if (t.includes('疲れ') || t.includes('つかれ') || t.includes('しんどい') || t.includes('大変') || t.includes('悲しい') || t.includes('つらい') || t.includes('落ち込')) {
+        const fav = state.memories.find(m => m.category === 'like');
+        const extraLine = fav ? `\nそうだ、${name}って「${fav.text}」だったよね！ちょっと休憩して、好きなことしてリフレッシュしようよ！` : '';
+        return {
+          emotion: 'sad',
+          reply: `${name}、今日もおつかれさま…！車も人間も、たまにはピットインして休憩が大事だよ。\nボクはいつでも整備工場で待ってるからね。話したいことがあったらなんでも聞くよ！${extraLine}`
+        };
+      }
+
+      if (t.includes('おはよう') || t.includes('おはよ') || t.includes('こんにちは') || t.includes('やっほー') || t.includes('ただいま') || lower === 'hi' || lower === 'hello') {
+        const fav = state.memories.find(m => m.category === 'like');
+        const memHook = fav && Math.random() < 0.5 ? `\nそういえば最近、${fav.text.replace(/が好き$/, '')}の方はどう？` : '';
+        return {
+          emotion: 'wave',
+          reply: pick([
+            `やっほー、${name}！整備工場へようこそ！！🔧✨\n今日もエンジン快調でいこうね！これから何するの？${memHook}`,
+            `おっ、${name}だ！おかえりー！ボクちょうど工具を磨いて待ってたんだ！\n今日どんなことがあったか教えてよ！${memHook}`
+          ])
+        };
+      }
+
+      if (t.includes('いいこと') || t.includes('すごい') || t.includes('やった') || t.includes('成功') || t.includes('合格') || t.includes('できた')) {
+        return {
+          emotion: 'surprised',
+          reply: pick([
+            `ええっ！？ほんとに！？すっごーい！！✨\nねえねえ、どんなことがあったの？ボクにも詳しく聞かせてよ！`,
+            `おおおおーっ！さすが${name}だね！！ボクのセンサーも最高潮に反応してるよ！🎉`
+          ])
+        };
+      }
+
+      if (t.includes('？') || t.includes('?')) {
+        return {
+          emotion: 'curious',
+          reply: pick([
+            `んー、いい質問だね！ボク的には、ワクワクする方を選ぶのがいちばんだと思うな！${name}はどう思う？`,
+            `へぇ〜、それ面白いね！ボクの頭脳チップでも考えてみたけど、${name}のアイデアも聞いてみたいな！`,
+            `むむっ…！ボク、車のこと以外もまだまだ知りたいことがいっぱいなんだ！${name}、ボクに教えてくれる？`
+          ])
+        };
+      }
+
+      const randomMem = state.memories.length > 0 && Math.random() < 0.35 ? pick(state.memories) : null;
+      if (randomMem) {
+        return {
+          emotion: 'happy',
+          reply: `うんうん、そうなんだね！${name}と話してるとほんと楽しいな〜！\nあ、そういえば前話してくれた「${randomMem.text}」のこと、ボクのメモリーにちゃんと入ってるよ！✨`
+        };
+      }
+
+      return {
+        emotion: pick(['happy', 'curious', 'excited']),
+        reply: pick([
+          `おおっ、それいいね！もっと聞かせてよ、${name}！`,
+          `うんうん！ボク、${name}のお話聞くの大好きなんだ！それでどうなったの？`,
+          `へぇ〜！そういうのってワクワクするね！ボクのメモリーにも書き留めておこうかな？`,
+          `わかるー！なんだかボクのエンジンまで温まってきたよ！✨`
+        ])
+      };
+    }
+
+    // ==================== OPTIONAL GEMINI API ENGINE ====================
+    async function callGeminiReply(userText) {
+      const apiKey = (state.geminiApiKey || '').trim();
+      if (!apiKey) return null;
+
+      const memorySummary = state.memories.length
+        ? state.memories.map(m => `- [${m.category}] ${m.text}`).join('\n')
+        : '（まだ記憶はありません）';
+
+      const recentHistory = state.messages.slice(-10).map(m =>
+        `${m.sender === 'user' ? 'ユーザー' : 'ふちゅりん'}: ${m.text}`
+      ).join('\n');
+
+      const systemPrompt = `あなたは整備工場にいる自動車整備ロボットのペットキャラクター「ふちゅりん」です。
+【キャラクター設定】
+- 正体：スパナマークの帽子をかぶった、表情豊かなちび自動車整備ロボット。整備工場で元気に過ごしている。
+- 性格：活発で元気いっぱいな少年みたい。好奇心旺盛で素直、車や整備が好きで、ユーザーが大好き。
+- 一人称：必ず「ボク」（カタカナ）。
+- ユーザーの呼び方：${state.userName ? `「${state.userName}」` : 'まだ名前を知らないので「キミ」'}
+- 話し方：フレンドリーなタメ口、2〜4文くらいでテンポよく返事する。絵文字はたまに1〜2個。
+
+【今ふちゅりんが覚えている記憶】
+${memorySummary}
+
+【出力形式】
+必ず次のJSONのみを返してください（マークダウンのコードブロックなし）：
+{
+  "reply": "ふちゅりんの返答テキスト",
+  "emotion": "happy | excited | wave | curious | working | inspect | run | surprised | sad のいずれか1つ",
+  "user_name": "ユーザーの名前が新しく分かった場合のみ文字列、なければ空文字",
+  "new_memories": [{"category": "profile|like|dislike|episode|memo", "text": "短く要約した新しい記憶"}]
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `【直近の会話】\n${recentHistory}\n\n【ユーザーからの最新メッセージ】\n${userText}` }]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.85
+          }
+        })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('Empty Gemini response');
+      const parsed = JSON.parse(rawText);
+      return {
+        reply: parsed.reply || 'やっほー！うまく聞き取れなかったけど、もう一回教えて！',
+        emotion: EMOTIONS[parsed.emotion] ? parsed.emotion : 'happy',
+        user_name: parsed.user_name || '',
+        new_memories: Array.isArray(parsed.new_memories) ? parsed.new_memories : []
+      };
+    }
+
+    // ==================== UI RENDERING ====================
+    function spawnParticles(symbols) {
+      ['particle-layer', 'mobile-particle-layer'].forEach(id => {
+        const layer = document.getElementById(id);
+        if (!layer) return;
+        symbols.forEach((sym, i) => {
+          const el = document.createElement('span');
+          el.textContent = sym;
+          el.className = 'particle-pop absolute text-2xl select-none';
+          el.style.left = `${22 + Math.random() * 56}%`;
+          el.style.top = `${16 + Math.random() * 40}%`;
+          el.style.animationDelay = `${i * 90}ms`;
+          layer.appendChild(el);
+          setTimeout(() => el.remove(), 1400);
+        });
+      });
+    }
+
+    function setEmotion(emotion, triggerParticles = false) {
+      const emKey = EMOTIONS[emotion] ? emotion : 'happy';
+      state.emotion = emKey;
+      animFrameIdx = 0;
+      const em = EMOTIONS[emKey];
+
+      const badgeText = `${em.emoji} ${em.label}`;
+      const dBadge = document.getElementById('desktop-emotion-badge');
+      const mBadge = document.getElementById('mobile-emotion-badge');
+      if (dBadge) dBadge.textContent = badgeText;
+      if (mBadge) mBadge.textContent = badgeText;
+
+      const glow = document.getElementById('stage-glow');
+      const mGlow = document.getElementById('mobile-stage-glow');
+      if (glow) glow.style.background = em.glow;
+      if (mGlow) mGlow.style.background = em.glow;
+
+      const statusLine = document.getElementById('stage-status-line');
+      if (statusLine) statusLine.textContent = em.hint;
+
+      document.querySelectorAll('.expr-pill').forEach(btn => {
+        const active = btn.dataset.expr === emKey;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-[var(--primary)]', active);
+        btn.classList.toggle('bg-white/25', active);
+      });
+
+      if (triggerParticles) {
+        const map = {
+          happy: ['✨', '🌟'],
+          excited: ['✨', '⭐', '🔧'],
+          wave: ['💕', '💗', '✨'],
+          curious: ['❓', '💭'],
+          working: ['💻', '🧠'],
+          inspect: ['🔍', '🔧'],
+          run: ['💨', '⚡'],
+          surprised: ['❗', '⚡'],
+          sad: ['💧']
+        };
+        spawnParticles(map[emKey] || ['✨']);
+      }
+      saveState();
+    }
+
+    function renderStats() {
+      const { level, progress } = getBondInfo();
+      const memCount = state.memories.length;
+
+      const dLv = document.getElementById('desktop-bond-level');
+      const dBar = document.getElementById('desktop-bond-bar');
+      const mLv = document.getElementById('mobile-bond-label');
+      const mMem = document.getElementById('mobile-memory-count');
+      const mModalBond = document.getElementById('mobile-modal-bond');
+      const tabBadge = document.getElementById('tab-memory-badge');
+
+      if (dLv) dLv.textContent = `なかよし Lv.${level}`;
+      if (dBar) dBar.style.width = `${Math.max(8, progress)}%`;
+      if (mLv) mLv.textContent = `なかよし Lv.${level}`;
+      if (mMem) mMem.textContent = String(memCount);
+      if (mModalBond) mModalBond.textContent = `なかよし Lv.${level}`;
+      if (tabBadge) tabBadge.textContent = String(memCount);
+
+      const sMsg = document.getElementById('stat-msg-count');
+      const sPet = document.getElementById('stat-pet-count');
+      const sMem = document.getElementById('stat-mem-count');
+      if (sMsg) sMsg.textContent = `${state.msgCount}回`;
+      if (sPet) sPet.textContent = `${state.petCount}回`;
+      if (sMem) sMem.textContent = `${memCount}件`;
+
+      const aiPill = document.getElementById('ai-mode-pill');
+      if (aiPill) {
+        if (state.geminiApiKey) {
+          aiPill.textContent = '✨ Gemini AI連携中';
+          aiPill.classList.add('text-[var(--primary)]');
+        } else {
+          aiPill.textContent = '内蔵エンジン';
+          aiPill.classList.remove('text-[var(--primary)]');
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderMemories() {
+      const containers = [
+        document.getElementById('desktop-memory-list'),
+        document.getElementById('mobile-memory-list')
+      ].filter(Boolean);
+
+      const html = state.memories.length === 0
+        ? `<div class="text-center py-8 px-3 text-xs text-[var(--muted-foreground)] space-y-1.5">
+             <div class="text-2xl">📓</div>
+             <div class="font-medium text-[var(--foreground)]">まだ記憶ノートはからっぽだよ</div>
+             <p>「〇〇って呼んで」「〇〇が好き！」みたいに話しかけると、ボクが自動で覚えてここにメモするよ！</p>
+           </div>`
+        : state.memories.map(m => {
+            const meta = CATEGORY_META[m.category] || CATEGORY_META.memo;
+            return `
+              <div class="group flex items-start justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                    <span>${meta.icon}</span>
+                    <span>${meta.label}</span>
+                    <span>・</span>
+                    <span>${m.createdAt}</span>
+                  </div>
+                  <div class="mt-0.5 font-medium text-[var(--foreground)] break-words">${escapeHtml(m.text)}</div>
+                </div>
+                <button data-del-mem="${m.id}" type="button" title="この記憶を忘れる" class="opacity-60 hover:opacity-100 text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 py-0.5 rounded transition shrink-0">✕</button>
+              </div>
+            `;
+          }).join('');
+
+      containers.forEach(c => {
+        c.innerHTML = html;
+        c.querySelectorAll('[data-del-mem]').forEach(btn => {
+          btn.addEventListener('click', () => deleteMemory(btn.dataset.delMem));
+        });
+      });
+    }
+
+    function renderMessages() {
+      const list = document.getElementById('chat-messages');
+      if (!list) return;
+
+      list.innerHTML = state.messages.map(msg => {
+        const isUser = msg.sender === 'user';
+        if (isUser) {
+          return `
+            <div class="flex justify-end msg-enter">
+              <div class="max-w-[82%] sm:max-w-[72%] space-y-1">
+                <div class="px-4 py-2.5 rounded-2xl rounded-br-md bg-[var(--primary)] text-[var(--primary-foreground)] text-sm whitespace-pre-wrap break-words leading-relaxed shadow-sm">${escapeHtml(msg.text)}</div>
+                <div class="text-right text-xs text-[var(--muted-foreground)] pr-1">${msg.time}</div>
+              </div>
+            </div>
+          `;
+        }
+        const em = EMOTIONS[msg.emotion] || EMOTIONS.happy;
+        const learnedBadges = (msg.learned && msg.learned.length)
+          ? `<div class="flex flex-wrap gap-1 mt-1.5">
+               ${msg.learned.map(l => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)] font-medium">🧠 記憶したよ：${escapeHtml(l.text)}</span>`).join('')}
+             </div>`
+          : '';
+
+        return `
+          <div class="flex items-start gap-2.5 msg-enter">
+            <div class="w-10 h-10 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0 overflow-hidden mt-0.5 p-0.5">
+              <div class="w-9 h-9 pixel-art" style="${renderMiniAvatarStyle(msg.emotion)}"></div>
+            </div>
+            <div class="max-w-[82%] sm:max-w-[74%] space-y-1">
+              <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] pl-1">
+                <span class="font-semibold text-[var(--foreground)]">ふちゅりん</span>
+                <span>${em.emoji} ${em.label}</span>
+              </div>
+              <div class="px-4 py-2.5 rounded-2xl rounded-tl-md bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] whitespace-pre-wrap break-words leading-relaxed shadow-sm">${escapeHtml(msg.text)}</div>
+              ${learnedBadges}
+              <div class="text-xs text-[var(--muted-foreground)] pl-1">${msg.time}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.scrollTop = list.scrollHeight;
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      if (!toast || !inner) return;
+      inner.textContent = text;
+      toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-8px]');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    // ==================== CHAT FLOW ====================
+    let isBusy = false;
+
+    async function handleSendMessage(rawText) {
+      const text = (rawText || '').trim();
+      if (!text || isBusy) return;
+      isBusy = true;
+
+      state.messages.push({
+        id: 'u_' + Date.now(),
+        sender: 'user',
+        text,
+        time: formatTime(new Date())
+      });
+      state.msgCount += 1;
+      state.bondPoints += 3;
+      saveState();
+      renderMessages();
+      renderStats();
+
+      // Switch Fuchurin to laptop typing animation while thinking!
+      const typing = document.getElementById('typing-indicator');
+      if (typing) typing.classList.remove('hidden');
+      setEmotion('working', false);
+
+      let replyText = '';
+      let replyEmotion = 'happy';
+      let learned = [];
+
+      try {
+        if (state.geminiApiKey) {
+          const aiRes = await callGeminiReply(text);
+          replyText = aiRes.reply;
+          replyEmotion = aiRes.emotion;
+          if (aiRes.user_name && aiRes.user_name !== state.userName) {
+            state.userName = aiRes.user_name;
+            const m = addMemory('profile', `呼び名は「${aiRes.user_name}」`, true);
+            if (m) learned.push(m);
+          }
+          for (const nm of aiRes.new_memories) {
+            const added = addMemory(nm.category || 'memo', nm.text, true);
+            if (added) learned.push(added);
+          }
+        } else {
+          await new Promise(r => setTimeout(r, 520 + Math.random() * 320));
+          learned = extractMemoriesFromText(text);
+          const localRes = buildLocalReply(text, learned);
+          replyText = localRes.reply;
+          replyEmotion = localRes.emotion;
+        }
+      } catch (err) {
+        learned = extractMemoriesFromText(text);
+        const localRes = buildLocalReply(text, learned);
+        replyText = localRes.reply;
+        replyEmotion = localRes.emotion;
+        showToast('⚠️ AI接続できなかったため内蔵エンジンで応答したよ');
+      }
+
+      if (typing) typing.classList.add('hidden');
+
+      state.messages.push({
+        id: 'f_' + Date.now(),
+        sender: 'fuchurin',
+        text: replyText,
+        emotion: replyEmotion,
+        time: formatTime(new Date()),
+        learned
+      });
+
+      setEmotion(replyEmotion, true);
+      saveState();
+      renderMessages();
+      renderMemories();
+      renderStats();
+
+      if (learned.length > 0) showToast(`🧠 記憶したよ！「${learned[0].text}」`);
+      isBusy = false;
+    }
+
+    function handlePetTap() {
+      state.petCount += 1;
+      state.bondPoints += 5;
+      const reactions = [
+        { em: 'wave', msg: `えへへ、${getUserCallName()}になでられちゃった！💕` },
+        { em: 'excited', msg: 'わぁい！元気100倍だよー！✨' },
+        { em: 'happy', msg: 'くすぐったいけど、すっごくうれしいよ！' }
+      ];
+      const r = pick(reactions);
+      setEmotion(r.em, true);
+      const statusLine = document.getElementById('stage-status-line');
+      if (statusLine) statusLine.textContent = r.msg;
+      showToast(`✋ ${r.msg}`);
+      saveState();
+      renderStats();
+    }
+
+    // ==================== EVENT WIRING ====================
+    function initEvents() {
+      const form = document.getElementById('chat-form');
+      const input = document.getElementById('chat-input');
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = input.value;
+        input.value = '';
+        input.style.height = 'auto';
+        handleSendMessage(val);
+      });
+
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+      });
+
+      document.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => handleSendMessage(btn.dataset.quick));
+      });
+
+      document.getElementById('desktop-pet-stage')?.addEventListener('click', handlePetTap);
+      document.getElementById('mobile-pet-btn')?.addEventListener('click', handlePetTap);
+
+      // Theme toggle
+      const toggleTheme = () => applyTheme(!document.documentElement.classList.contains('dark'));
+      document.getElementById('desktop-theme-btn')?.addEventListener('click', toggleTheme);
+      document.getElementById('mobile-theme-btn')?.addEventListener('click', toggleTheme);
+
+      // Mobile stage collapse/expand
+      const mobileToggleBtn = document.getElementById('mobile-toggle-stage');
+      const mobileStage = document.getElementById('mobile-garage-stage');
+      mobileToggleBtn?.addEventListener('click', () => {
+        if (!mobileStage) return;
+        const hidden = mobileStage.classList.toggle('hidden');
+        mobileToggleBtn.textContent = hidden ? '▼' : '▲';
+      });
+
+      // Expression switcher
+      document.querySelectorAll('.expr-pill').forEach(btn => {
+        btn.addEventListener('click', () => setEmotion(btn.dataset.expr, true));
+      });
+
+      // Tabs
+      const tabMemBtn = document.getElementById('tab-memory-btn');
+      const tabCareBtn = document.getElementById('tab-care-btn');
+      const panelMem = document.getElementById('panel-memory');
+      const panelCare = document.getElementById('panel-care');
+
+      tabMemBtn?.addEventListener('click', () => {
+        panelMem.classList.remove('hidden');
+        panelCare.classList.add('hidden');
+        tabMemBtn.classList.add('border-[var(--primary)]', 'text-[var(--foreground)]');
+        tabMemBtn.classList.remove('border-transparent', 'text-[var(--muted-foreground)]');
+        tabCareBtn.classList.remove('border-[var(--primary)]', 'text-[var(--foreground)]');
+        tabCareBtn.classList.add('border-transparent', 'text-[var(--muted-foreground)]');
+      });
+
+      tabCareBtn?.addEventListener('click', () => {
+        panelCare.classList.remove('hidden');
+        panelMem.classList.add('hidden');
+        tabCareBtn.classList.add('border-[var(--primary)]', 'text-[var(--foreground)]');
+        tabCareBtn.classList.remove('border-transparent', 'text-[var(--muted-foreground)]');
+        tabMemBtn.classList.remove('border-[var(--primary)]', 'text-[var(--foreground)]');
+        tabMemBtn.classList.add('border-transparent', 'text-[var(--muted-foreground)]');
+      });
+
+      document.querySelectorAll('.care-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.care;
+          if (action === 'pet') handleSendMessage('なでなで！');
+          if (action === 'snack') handleSendMessage('充電とオイル差しするよ！');
+          if (action === 'play') handleSendMessage('いっしょに車の整備しよう！');
+          if (action === 'recall') handleSendMessage('ボクのこと何覚えてる？');
+        });
+      });
+
+      function bindManualAdd(inputId, btnId) {
+        const inp = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (!inp || !btn) return;
+        const submit = () => {
+          const val = inp.value.trim();
+          if (!val) return;
+          addMemory('memo', val, false);
+          inp.value = '';
+        };
+        btn.addEventListener('click', submit);
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); }
+        });
+      }
+      bindManualAdd('manual-memory-input', 'manual-memory-add');
+      bindManualAdd('mobile-memory-input', 'mobile-memory-add');
+
+      const mMemModal = document.getElementById('mobile-memory-modal');
+      document.getElementById('mobile-open-memory')?.addEventListener('click', () => mMemModal.classList.remove('hidden'));
+      document.getElementById('close-mobile-memory')?.addEventListener('click', () => mMemModal.classList.add('hidden'));
+      mMemModal?.addEventListener('click', e => { if (e.target === mMemModal) mMemModal.classList.add('hidden'); });
+
+      const settingsModal = document.getElementById('settings-modal');
+      const openSettings = () => {
+        document.getElementById('setting-username').value = state.userName || '';
+        document.getElementById('setting-gemini-key').value = state.geminiApiKey || '';
+        settingsModal.classList.remove('hidden');
+      };
+      document.getElementById('desktop-open-settings')?.addEventListener('click', openSettings);
+      document.getElementById('mobile-open-settings')?.addEventListener('click', openSettings);
+      document.getElementById('close-settings')?.addEventListener('click', () => settingsModal.classList.add('hidden'));
+      settingsModal?.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+
+      document.getElementById('save-settings-btn')?.addEventListener('click', () => {
+        const newName = document.getElementById('setting-username').value.trim();
+        const newKey = document.getElementById('setting-gemini-key').value.trim();
+        if (newName && newName !== state.userName) {
+          state.userName = newName;
+          addMemory('profile', `呼び名は「${newName}」`, true);
+        } else if (!newName) {
+          state.userName = '';
+        }
+        state.geminiApiKey = newKey;
+        saveState();
+        renderStats();
+        renderMemories();
+        settingsModal.classList.add('hidden');
+        showToast('✅ 設定を保存したよ！');
+      });
+
+      document.getElementById('reset-all-btn')?.addEventListener('click', () => {
+        if (!window.confirm('会話履歴と記憶ノートをすべて初期化しますか？')) return;
+        safeStorage.remove(STORAGE_KEY);
+        state = createInitialState();
+        saveState();
+        setEmotion(state.emotion, false);
+        renderMessages();
+        renderMemories();
+        renderStats();
+        settingsModal.classList.add('hidden');
+        showToast('🔄 初期化したよ！はじめまして！');
+      });
+    }
+
+    // ==================== BOOT ====================
+    initTheme();
+    initEvents();
+    setEmotion(state.emotion || 'wave', false);
+    renderMessages();
+    renderMemories();
+    renderStats();
+  </script>
+</body>
+</html>

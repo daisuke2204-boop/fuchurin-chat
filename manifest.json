@@ -1,0 +1,16 @@
+{
+  "name": "ふちゅりんチャット",
+  "short_name": "ふちゅりん",
+  "description": "整備工場の自動車整備ロボット「ふちゅりん」とおしゃべりできるチャットボットWebアプリ",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
