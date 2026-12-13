@@ -1128,7 +1128,9 @@ ${memorySummary}
       });
     }
 
-    function setEmotion(emotion, triggerParticles = false) {
+    let emotionRelaxTimer = null;
+
+    function setEmotion(emotion, triggerParticles = false, autoRelaxMs = null) {
       const emKey = EMOTIONS[emotion] ? emotion : 'happy';
       state.emotion = emKey;
       animFrameIdx = 0;
@@ -1168,6 +1170,17 @@ ${memorySummary}
           sad: ['💧']
         };
         spawnParticles(map[emKey] || ['✨']);
+      }
+
+      // Automatically return to calm sitting idle (happy) after a reaction
+      clearTimeout(emotionRelaxTimer);
+      if (emKey !== 'happy' && autoRelaxMs !== 0) {
+        const duration = typeof autoRelaxMs === 'number' ? autoRelaxMs : (emKey === 'run' ? 4500 : 3500);
+        emotionRelaxTimer = setTimeout(() => {
+          if (!dragState.active && !isBusy && state.emotion === emKey) {
+            setEmotion('happy', false, 0);
+          }
+        }, duration);
       }
       saveState();
     }
@@ -1337,7 +1350,7 @@ ${memorySummary}
       // Switch Fuchurin to laptop typing animation while thinking!
       const typing = document.getElementById('typing-indicator');
       if (typing) typing.classList.remove('hidden');
-      setEmotion('working', false);
+      setEmotion('working', false, 0);
 
       let replyText = '';
       let replyEmotion = 'happy';
@@ -1383,6 +1396,7 @@ ${memorySummary}
         learned
       });
 
+      isBusy = false;
       setEmotion(replyEmotion, true);
       saveState();
       renderMessages();
@@ -1390,11 +1404,9 @@ ${memorySummary}
       renderStats();
 
       if (learned.length > 0) showToast(`🧠 記憶したよ！「${learned[0].text}」`);
-      isBusy = false;
     }
 
     let lastTapActionIdx = -1;
-    let actionRelaxTimer = null;
 
     function handlePetTap() {
       state.petCount += 1;
@@ -1422,14 +1434,6 @@ ${memorySummary}
       showToast(`${action.icon} ${action.msg}`);
       saveState();
       renderStats();
-
-      // Relax back to happy after 3.8s if no new interaction happens
-      clearTimeout(actionRelaxTimer);
-      actionRelaxTimer = setTimeout(() => {
-        if (!dragState.active && !isBusy && state.emotion === action.em) {
-          setEmotion('happy', false);
-        }
-      }, 3800);
     }
 
     function bindStageDragAndTap(el) {
@@ -1437,7 +1441,7 @@ ${memorySummary}
 
       el.addEventListener('pointerdown', e => {
         if (e.button !== undefined && e.button !== 0) return;
-        clearTimeout(actionRelaxTimer);
+        clearTimeout(emotionRelaxTimer);
         dragState.active = true;
         dragState.moved = false;
         dragState.pointerId = e.pointerId;
