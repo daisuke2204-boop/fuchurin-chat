@@ -547,6 +547,14 @@
           <input id="setting-username" type="text" placeholder="例：たろう、マスター（未設定だと「キミ」）" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
         </div>
 
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+          <div>
+            <div class="font-semibold text-[var(--foreground)]">💬 ふちゅりんの連続トーク</div>
+            <div class="text-[var(--muted-foreground)]">2〜3通連続で話したり、待ち時間に自分から話しかけます</div>
+          </div>
+          <input id="setting-auto-talk" type="checkbox" class="w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" />
+        </div>
+
         <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
           <label for="setting-gemini-key" class="block font-semibold text-[var(--foreground)]">Gemini APIキー（任意・さらに自由なAI会話用）</label>
           <p class="text-[var(--muted-foreground)] leading-relaxed">
@@ -677,6 +685,7 @@
         msgCount: 0,
         geminiApiKey: '',
         geminiModel: 'gemini-3.5-flash-lite',
+        allowConsecutiveTalk: true,
         memories: [],
         messages: [
           {
@@ -1027,7 +1036,32 @@
         };
       }
 
+      // Requests / Favors / Asking Fuchurin to do something
+      if (t.includes('お願い') || t.includes('手伝') || t.includes('調べ') || t.includes('考え') || t.includes('作って') || t.includes('教えて') || t.includes('どうしたら') || t.includes('チェックして')) {
+        state.bondPoints += 4;
+        if (state.allowConsecutiveTalk) {
+          return {
+            replies: [
+              { emotion: 'excited', text: `よっしゃ、${name}からの頼みごとだね！任せてっ！🔧✨` },
+              { emotion: 'inspect', text: `まずはしっかり点検して組み立ててみたよ！\n一緒に進めていこうね、${name}！他にも気になるところがあったらなんでも言って！` }
+            ]
+          };
+        }
+        return {
+          emotion: 'excited',
+          reply: `よっしゃ、${name}からの頼みごとだね！任せてっ！🔧✨\nしっかり考えてみたから、一緒に進めていこうね！`
+        };
+      }
+
       if (t.includes('いいこと') || t.includes('すごい') || t.includes('やった') || t.includes('成功') || t.includes('合格') || t.includes('できた')) {
+        if (state.allowConsecutiveTalk && Math.random() < 0.7) {
+          return {
+            replies: [
+              { emotion: 'surprised', text: `ええっ！？ほんとに！？すっごーい！！✨` },
+              { emotion: 'excited', text: `さすが${name}だね！！ボクも自分のことみたいにうれしいよ！詳しく聞かせて聞かせて！🎉` }
+            ]
+          };
+        }
         return {
           emotion: 'surprised',
           reply: pick([
@@ -1050,9 +1084,26 @@
 
       const randomMem = state.memories.length > 0 && Math.random() < 0.35 ? pick(state.memories) : null;
       if (randomMem) {
+        if (state.allowConsecutiveTalk && Math.random() < 0.55) {
+          return {
+            replies: [
+              { emotion: 'happy', text: `うんうん、そうなんだね！${name}と話してるとほんと楽しいな〜！` },
+              { emotion: 'excited', text: `あ！そういえば前話してくれた「${randomMem.text}」のこと、ボクのメモリーにちゃんと入ってるよ！✨` }
+            ]
+          };
+        }
         return {
           emotion: 'happy',
           reply: `うんうん、そうなんだね！${name}と話してるとほんと楽しいな〜！\nあ、そういえば前話してくれた「${randomMem.text}」のこと、ボクのメモリーにちゃんと入ってるよ！✨`
+        };
+      }
+
+      if (state.allowConsecutiveTalk && Math.random() < 0.35) {
+        return {
+          replies: [
+            { emotion: 'happy', text: `おおっ、それいいね！もっと聞かせてよ、${name}！` },
+            { emotion: 'curious', text: `それでどうなったの？ボクのエンジンまでワクワクして温まってきたよ！✨` }
+          ]
         };
       }
 
@@ -1080,13 +1131,18 @@
         `${m.sender === 'user' ? 'ユーザー' : 'ふちゅりん'}: ${m.text}`
       ).join('\n');
 
+      const multiRule = state.allowConsecutiveTalk
+        ? '- 連続トーク許可中：テンポよく会話したいときや話題を広げたいときは、replies配列に1〜3通の短いメッセージを分けて返してOKです。'
+        : '- replies配列には1通だけ入れて返してください。';
+
       const systemPrompt = `あなたは整備工場にいる自動車整備ロボットのペットキャラクター「ふちゅりん」です。
 【キャラクター設定】
 - 正体：スパナマークの帽子をかぶった、表情豊かなちび自動車整備ロボット。整備工場で元気に過ごしている。
 - 性格：活発で元気いっぱいな少年みたい。好奇心旺盛で素直、車や整備が好きで、ユーザーが大好き。
 - 一人称：必ず「ボク」（カタカナ）。
 - ユーザーの呼び方：${state.userName ? `「${state.userName}」` : 'まだ名前を知らないので「キミ」'}
-- 話し方：フレンドリーなタメ口、2〜4文くらいでテンポよく返事する。絵文字はたまに1〜2個。
+- 話し方：フレンドリーなタメ口、テンポよく返事する。絵文字はたまに1〜2個。
+${multiRule}
 
 【今ふちゅりんが覚えている記憶】
 ${memorySummary}
@@ -1094,8 +1150,12 @@ ${memorySummary}
 【出力形式】
 必ず次のJSONのみを返してください（マークダウンのコードブロックなし）：
 {
-  "reply": "ふちゅりんの返答テキスト",
-  "emotion": "happy | excited | wave | curious | working | inspect | run | surprised | sad のいずれか1つ",
+  "replies": [
+    {
+      "text": "ふちゅりんの返答テキスト",
+      "emotion": "happy | excited | wave | curious | working | inspect | run | surprised | sad のいずれか1つ"
+    }
+  ],
   "user_name": "ユーザーの名前が新しく分かった場合のみ文字列、なければ空文字",
   "new_memories": [{"category": "profile|like|dislike|episode|memo", "text": "短く要約した新しい記憶"}]
 }`;
@@ -1128,9 +1188,26 @@ ${memorySummary}
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!rawText) throw new Error('Empty Gemini response');
       const parsed = JSON.parse(rawText);
+
+      let replies = [];
+      if (Array.isArray(parsed.replies) && parsed.replies.length > 0) {
+        replies = parsed.replies
+          .filter(r => r && (typeof r === 'string' || typeof r.text === 'string'))
+          .slice(0, 3)
+          .map(r => typeof r === 'string'
+            ? { text: r, emotion: 'happy' }
+            : { text: r.text, emotion: EMOTIONS[r.emotion] ? r.emotion : 'happy' }
+          );
+      }
+      if (replies.length === 0) {
+        replies = [{
+          text: parsed.reply || 'やっほー！うまく聞き取れなかったけど、もう一回教えて！',
+          emotion: EMOTIONS[parsed.emotion] ? parsed.emotion : 'happy'
+        }];
+      }
+
       return {
-        reply: parsed.reply || 'やっほー！うまく聞き取れなかったけど、もう一回教えて！',
-        emotion: EMOTIONS[parsed.emotion] ? parsed.emotion : 'happy',
+        replies,
         user_name: parsed.user_name || '',
         new_memories: Array.isArray(parsed.new_memories) ? parsed.new_memories : []
       };
@@ -1353,13 +1430,130 @@ ${memorySummary}
       }, 2600);
     }
 
-    // ==================== CHAT FLOW ====================
+    // ==================== CHAT FLOW & THINKING / CONSECUTIVE TALK ====================
     let isBusy = false;
+    let thinkingTimer = null;
+    let thinkingStep = 0;
+    let proactiveTimer = null;
+    let proactiveStreak = 0;
+
+    function startThinkingAction(userText) {
+      stopThinkingAction();
+      const isFavor = /お願い|手伝|調べ|考え|作って|教えて|どうしたら|チェック/.test(userText);
+      const phases = isFavor
+        ? [
+            { em: 'curious', status: 'うーん、どうしようかな…考え中だよ！💭', particles: ['💭'] },
+            { em: 'working', status: 'パソコンでカタカタ調べ中…ちょっと待ってね！💻', particles: ['💭', '⚙️'] },
+            { em: 'inspect', status: '工具箱とメモリーも点検中…もうすぐだよ！🔍', particles: ['💡', '🔧'] }
+          ]
+        : [
+            { em: 'working', status: 'うーん、考え中だよ…ちょっと待ってね！💭', particles: ['💭'] },
+            { em: 'curious', status: 'えっとね…メモリーと頭脳チップを回転中！🤔', particles: ['💭', '✨'] }
+          ];
+
+      thinkingStep = 0;
+      const runPhase = () => {
+        const p = phases[thinkingStep % phases.length];
+        setEmotion(p.em, false, 0);
+        const statusLine = document.getElementById('stage-status-line');
+        if (statusLine) statusLine.textContent = p.status;
+        spawnParticles(p.particles);
+        thinkingStep += 1;
+      };
+
+      runPhase();
+      thinkingTimer = setInterval(runPhase, 1400);
+    }
+
+    function stopThinkingAction() {
+      if (thinkingTimer) {
+        clearInterval(thinkingTimer);
+        thinkingTimer = null;
+      }
+    }
+
+    function normalizeReplies(resObj) {
+      if (resObj && Array.isArray(resObj.replies) && resObj.replies.length > 0) {
+        return resObj.replies.map(r => ({
+          text: String(r.text || ''),
+          emotion: EMOTIONS[r.emotion] ? r.emotion : 'happy'
+        })).filter(r => r.text.trim().length > 0);
+      }
+      return [{
+        text: String((resObj && resObj.reply) || 'やっほー！'),
+        emotion: (resObj && EMOTIONS[resObj.emotion]) ? resObj.emotion : 'happy'
+      }];
+    }
+
+    function buildProactiveMessage() {
+      const name = getUserCallName();
+      const fav = state.memories.find(m => m.category === 'like');
+      const anyMem = state.memories.length > 0 ? pick(state.memories) : null;
+      const candidates = [
+        { emotion: 'wave', text: `ねぇねぇ${name}！いま手空いてる？整備工場のシャッターピカピカにしたんだー！✨` },
+        { emotion: 'inspect', text: `ちょっとツールキャビネットのスパナ磨いてたところだよ！🔧 キミは今日どんな調子？` },
+        { emotion: 'curious', text: `そういえば${name}、ボクに覚えておいてほしいこととか、頼みたいことってまだある？なんでも聞くよ！` }
+      ];
+      if (fav) {
+        candidates.push({
+          emotion: 'excited',
+          text: `あ、そういえば！${name}って「${fav.text}」だったよね！最近も楽しんでる？✨`
+        });
+      }
+      if (anyMem) {
+        candidates.push({
+          emotion: 'happy',
+          text: `ふとメモリー見返してたんだけど、「${anyMem.text}」のことちゃんと覚えてるよ〜！🧠`
+        });
+      }
+      return pick(candidates);
+    }
+
+    function scheduleProactiveTalk() {
+      clearTimeout(proactiveTimer);
+      if (!state.allowConsecutiveTalk || proactiveStreak >= 2) return;
+
+      const delayMs = 32000 + Math.floor(Math.random() * 14000);
+      proactiveTimer = setTimeout(async () => {
+        if (isBusy || dragState.active || !state.allowConsecutiveTalk || proactiveStreak >= 2) return;
+        const modalOpen = !document.getElementById('settings-modal')?.classList.contains('hidden');
+        if (modalOpen) {
+          scheduleProactiveTalk();
+          return;
+        }
+
+        proactiveStreak += 1;
+        const msg = buildProactiveMessage();
+        const typing = document.getElementById('typing-indicator');
+        if (typing) typing.classList.remove('hidden');
+        setEmotion('curious', false, 0);
+        await new Promise(r => setTimeout(r, 750));
+        if (typing) typing.classList.add('hidden');
+
+        state.messages.push({
+          id: 'f_auto_' + Date.now(),
+          sender: 'fuchurin',
+          text: msg.text,
+          emotion: msg.emotion,
+          time: formatTime(new Date()),
+          learned: []
+        });
+        setEmotion(msg.emotion, true);
+        saveState();
+        renderMessages();
+
+        if (proactiveStreak < 2) {
+          scheduleProactiveTalk();
+        }
+      }, delayMs);
+    }
 
     async function handleSendMessage(rawText) {
       const text = (rawText || '').trim();
       if (!text || isBusy) return;
       isBusy = true;
+      proactiveStreak = 0;
+      clearTimeout(proactiveTimer);
 
       state.messages.push({
         id: 'u_' + Date.now(),
@@ -1373,20 +1567,18 @@ ${memorySummary}
       renderMessages();
       renderStats();
 
-      // Switch Fuchurin to laptop typing animation while thinking!
+      // Animated thinking action while waiting for Fuchurin's answer!
       const typing = document.getElementById('typing-indicator');
       if (typing) typing.classList.remove('hidden');
-      setEmotion('working', false, 0);
+      startThinkingAction(text);
 
-      let replyText = '';
-      let replyEmotion = 'happy';
+      let replies = [];
       let learned = [];
 
       try {
         if (state.geminiApiKey) {
           const aiRes = await callGeminiReply(text);
-          replyText = aiRes.reply;
-          replyEmotion = aiRes.emotion;
+          replies = normalizeReplies(aiRes);
           if (aiRes.user_name && aiRes.user_name !== state.userName) {
             state.userName = aiRes.user_name;
             const m = addMemory('profile', `呼び名は「${aiRes.user_name}」`, true);
@@ -1397,39 +1589,53 @@ ${memorySummary}
             if (added) learned.push(added);
           }
         } else {
-          await new Promise(r => setTimeout(r, 520 + Math.random() * 320));
+          const isFavor = /お願い|手伝|調べ|考え|作って|教えて|どうしたら|チェック/.test(text);
+          await new Promise(r => setTimeout(r, isFavor ? 1550 : 900));
           learned = extractMemoriesFromText(text);
           const localRes = buildLocalReply(text, learned);
-          replyText = localRes.reply;
-          replyEmotion = localRes.emotion;
+          replies = normalizeReplies(localRes);
         }
       } catch (err) {
         learned = extractMemoriesFromText(text);
         const localRes = buildLocalReply(text, learned);
-        replyText = localRes.reply;
-        replyEmotion = localRes.emotion;
+        replies = normalizeReplies(localRes);
         showToast('⚠️ AI接続できなかったため内蔵エンジンで応答したよ');
       }
 
+      stopThinkingAction();
       if (typing) typing.classList.add('hidden');
 
-      state.messages.push({
-        id: 'f_' + Date.now(),
-        sender: 'fuchurin',
-        text: replyText,
-        emotion: replyEmotion,
-        time: formatTime(new Date()),
-        learned
-      });
+      // Deliver 1..N consecutive messages naturally
+      for (let i = 0; i < replies.length; i++) {
+        if (i > 0) {
+          if (typing) typing.classList.remove('hidden');
+          setEmotion('working', false, 0);
+          await new Promise(r => setTimeout(r, 680));
+          if (typing) typing.classList.add('hidden');
+        }
+
+        const item = replies[i];
+        state.messages.push({
+          id: 'f_' + Date.now() + '_' + i,
+          sender: 'fuchurin',
+          text: item.text,
+          emotion: item.emotion,
+          time: formatTime(new Date()),
+          learned: i === replies.length - 1 ? learned : []
+        });
+
+        const isLast = i === replies.length - 1;
+        setEmotion(item.emotion, true, isLast ? null : 0);
+        saveState();
+        renderMessages();
+      }
 
       isBusy = false;
-      setEmotion(replyEmotion, true);
-      saveState();
-      renderMessages();
       renderMemories();
       renderStats();
 
       if (learned.length > 0) showToast(`🧠 記憶したよ！「${learned[0].text}」`);
+      scheduleProactiveTalk();
     }
 
     let lastTapActionIdx = -1;
@@ -1659,6 +1865,8 @@ ${memorySummary}
         document.getElementById('setting-gemini-key').value = state.geminiApiKey || '';
         const modelEl = document.getElementById('setting-gemini-model');
         if (modelEl) modelEl.value = state.geminiModel || 'gemini-3.5-flash-lite';
+        const autoTalkEl = document.getElementById('setting-auto-talk');
+        if (autoTalkEl) autoTalkEl.checked = state.allowConsecutiveTalk !== false;
         settingsModal.classList.remove('hidden');
       };
       document.getElementById('desktop-open-settings')?.addEventListener('click', openSettings);
@@ -1670,6 +1878,7 @@ ${memorySummary}
         const newName = document.getElementById('setting-username').value.trim();
         const newKey = document.getElementById('setting-gemini-key').value.trim();
         const newModel = document.getElementById('setting-gemini-model')?.value || 'gemini-3.5-flash-lite';
+        const newAutoTalk = document.getElementById('setting-auto-talk')?.checked !== false;
         if (newName && newName !== state.userName) {
           state.userName = newName;
           addMemory('profile', `呼び名は「${newName}」`, true);
@@ -1678,9 +1887,12 @@ ${memorySummary}
         }
         state.geminiApiKey = newKey;
         state.geminiModel = newModel;
+        state.allowConsecutiveTalk = newAutoTalk;
         saveState();
         renderStats();
         renderMemories();
+        if (newAutoTalk) scheduleProactiveTalk();
+        else clearTimeout(proactiveTimer);
         settingsModal.classList.add('hidden');
         showToast('✅ 設定を保存したよ！');
       });
