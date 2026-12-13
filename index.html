@@ -570,6 +570,13 @@
               <option value="gemini-4-carbon">gemini-4-carbon（最新・高性能）</option>
             </select>
           </div>
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <div>
+              <div class="font-semibold text-[var(--foreground)]">🔍 Google検索で調べもの</div>
+              <div class="text-[var(--muted-foreground)]">最新ニュース・天気・調べものにGoogle検索を使います</div>
+            </div>
+            <input id="setting-google-search" type="checkbox" class="w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" />
+          </div>
         </div>
 
         <div class="space-y-2 pt-3 border-t border-[var(--border)]">
@@ -686,6 +693,7 @@
         geminiApiKey: '',
         geminiModel: 'gemini-3.5-flash-lite',
         allowConsecutiveTalk: true,
+        enableGoogleSearch: true,
         memories: [],
         messages: [
           {
@@ -1118,7 +1126,97 @@
       };
     }
 
-    // ==================== OPTIONAL GEMINI API ENGINE ====================
+    // ==================== OPTIONAL GEMINI API ENGINE (WITH GOOGLE SEARCH) ====================
+    function needsGoogleSearch(text) {
+      if (state.enableGoogleSearch === false) return false;
+      const t = (text || '').trim();
+      return /調べ|検索|ググ|ニュース|天気|気温|最新|今日|昨日|明日|いつ|どこ|値段|価格|料金|株価|試合|結果|おすすめ|ランキング|とは[？?]?$|って(何|なに)|教えて|わかる[？?]/.test(t);
+    }
+
+    function extractGroundingSources(data) {
+      const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+      if (!Array.isArray(chunks)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const ch of chunks) {
+        const uri = ch?.web?.uri;
+        const title = ch?.web?.title || uri;
+        if (uri && !seen.has(uri)) {
+          seen.add(uri);
+          out.push({ title, uri });
+          if (out.length >= 4) break;
+        }
+      }
+      return out;
+    }
+
+    async function callGeminiWithSearch(apiKey, model, userText, recentHistory, memorySummary) {
+      const multiRule = state.allowConsecutiveTalk
+        ? '- 連続トーク許可中：1〜2通に分けて返したいときは、本文の区切りに単独行で「---」を入れてください。'
+        : '- 1通のメッセージとして返してください。';
+
+      const systemPrompt = `あなたは整備工場にいる自動車整備ロボットのペットキャラクター「ふちゅりん」です。
+【キャラクター設定】
+- 正体：スパナマークの帽子をかぶった、表情豊かなちび自動車整備ロボット。
+- 性格：活発で元気いっぱいな少年みたい。好奇心旺盛で素直、ユーザーが大好き。
+- 一人称：必ず「ボク」（カタカナ）。
+- ユーザーの呼び方：${state.userName ? `「${state.userName}」` : 'まだ名前を知らないので「キミ」'}
+- 話し方：フレンドリーなタメ口。Google検索で調べた最新情報をわかりやすく伝える（絵文字は1〜2個）。
+${multiRule}
+- 返答の最後には必ず感情タグ [[EMOTION:inspect]] のように1つだけ付けてください（happy / excited / wave / curious / working / inspect / run / surprised / sad のいずれか）。
+
+【今ふちゅりんが覚えている記憶】
+${memorySummary}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `【直近の会話】\n${recentHistory}\n\n【ユーザーからの最新メッセージ（Google検索して答えてください）】\n${userText}` }]
+            }
+          ],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.7 }
+        })
+      });
+
+      if (!res.ok) throw new Error(`Search HTTP ${res.status}`);
+      const data = await res.json();
+      let rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      if (!rawText) throw new Error('Empty Gemini search response');
+
+      let emotion = 'inspect';
+      const tagMatch = rawText.match(/\[\[EMOTION:([a-z]+)\]\]/i);
+      if (tagMatch) {
+        if (EMOTIONS[tagMatch[1]]) emotion = tagMatch[1];
+        rawText = rawText.replace(/\[\[EMOTION:[a-z]+\]\]/gi, '').trim();
+      }
+
+      const parts = state.allowConsecutiveTalk
+        ? rawText.split(/\n---\n/).map(s => s.trim()).filter(Boolean).slice(0, 3)
+        : [rawText.trim()];
+
+      const replies = (parts.length ? parts : [rawText.trim()]).map((txt, idx) => ({
+        text: txt,
+        emotion: idx === 0 ? emotion : 'happy'
+      }));
+
+      return {
+        replies,
+        user_name: '',
+        new_memories: [],
+        sources: extractGroundingSources(data)
+      };
+    }
+
     async function callGeminiReply(userText) {
       const apiKey = (state.geminiApiKey || '').trim();
       if (!apiKey) return null;
@@ -1130,6 +1228,17 @@
       const recentHistory = state.messages.slice(-10).map(m =>
         `${m.sender === 'user' ? 'ユーザー' : 'ふちゅりん'}: ${m.text}`
       ).join('\n');
+
+      const model = (state.geminiModel || 'gemini-3.5-flash-lite').trim();
+
+      // Use Google Search Grounding when query asks for info/news/weather/lookup
+      if (needsGoogleSearch(userText)) {
+        try {
+          return await callGeminiWithSearch(apiKey, model, userText, recentHistory, memorySummary);
+        } catch (searchErr) {
+          // Fall back gracefully to standard JSON mode if search tool is unavailable on selected model
+        }
+      }
 
       const multiRule = state.allowConsecutiveTalk
         ? '- 連続トーク許可中：テンポよく会話したいときや話題を広げたいときは、replies配列に1〜3通の短いメッセージを分けて返してOKです。'
@@ -1160,7 +1269,6 @@ ${memorySummary}
   "new_memories": [{"category": "profile|like|dislike|episode|memo", "text": "短く要約した新しい記憶"}]
 }`;
 
-      const model = (state.geminiModel || 'gemini-3.5-flash-lite').trim();
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',
@@ -1209,7 +1317,8 @@ ${memorySummary}
       return {
         replies,
         user_name: parsed.user_name || '',
-        new_memories: Array.isArray(parsed.new_memories) ? parsed.new_memories : []
+        new_memories: Array.isArray(parsed.new_memories) ? parsed.new_memories : [],
+        sources: []
       };
     }
 
@@ -1393,6 +1502,11 @@ ${memorySummary}
                ${msg.learned.map(l => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)] font-medium">🧠 記憶したよ：${escapeHtml(l.text)}</span>`).join('')}
              </div>`
           : '';
+        const sourceChips = (msg.sources && msg.sources.length)
+          ? `<div class="flex flex-wrap gap-1.5 mt-1.5">
+               ${msg.sources.map(s => `<a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] transition max-w-[240px] truncate">🔍 <span class="truncate">${escapeHtml(s.title || s.uri)}</span></a>`).join('')}
+             </div>`
+          : '';
 
         return `
           <div class="flex items-start gap-2.5 msg-enter">
@@ -1406,6 +1520,7 @@ ${memorySummary}
               </div>
               <div class="px-4 py-2.5 rounded-2xl rounded-tl-md bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] whitespace-pre-wrap break-words leading-relaxed shadow-sm">${escapeHtml(msg.text)}</div>
               ${learnedBadges}
+              ${sourceChips}
               <div class="text-xs text-[var(--muted-foreground)] pl-1">${msg.time}</div>
             </div>
           </div>
@@ -1574,11 +1689,13 @@ ${memorySummary}
 
       let replies = [];
       let learned = [];
+      let sources = [];
 
       try {
         if (state.geminiApiKey) {
           const aiRes = await callGeminiReply(text);
           replies = normalizeReplies(aiRes);
+          sources = Array.isArray(aiRes.sources) ? aiRes.sources : [];
           if (aiRes.user_name && aiRes.user_name !== state.userName) {
             state.userName = aiRes.user_name;
             const m = addMemory('profile', `呼び名は「${aiRes.user_name}」`, true);
@@ -1589,11 +1706,18 @@ ${memorySummary}
             if (added) learned.push(added);
           }
         } else {
-          const isFavor = /お願い|手伝|調べ|考え|作って|教えて|どうしたら|チェック/.test(text);
+          const isFavor = /お願い|手伝|調べ|考え|作って|教えて|どうしたら|チェック|検索/.test(text);
           await new Promise(r => setTimeout(r, isFavor ? 1550 : 900));
           learned = extractMemoriesFromText(text);
-          const localRes = buildLocalReply(text, learned);
-          replies = normalizeReplies(localRes);
+          if (/調べ|検索|ググ|ニュース|天気/.test(text)) {
+            replies = [{
+              emotion: 'curious',
+              text: `ごめんね、${getUserCallName()}！インターネットでGoogle検索するには、右上の「⚙️ 設定」から Gemini API キーを入れてほしいんだ！\nキーを設定したらボクがすぐ調べてくるよ！🔍✨`
+            }];
+          } else {
+            const localRes = buildLocalReply(text, learned);
+            replies = normalizeReplies(localRes);
+          }
         }
       } catch (err) {
         learned = extractMemoriesFromText(text);
@@ -1615,16 +1739,17 @@ ${memorySummary}
         }
 
         const item = replies[i];
+        const isLast = i === replies.length - 1;
         state.messages.push({
           id: 'f_' + Date.now() + '_' + i,
           sender: 'fuchurin',
           text: item.text,
           emotion: item.emotion,
           time: formatTime(new Date()),
-          learned: i === replies.length - 1 ? learned : []
+          learned: isLast ? learned : [],
+          sources: isLast ? sources : []
         });
 
-        const isLast = i === replies.length - 1;
         setEmotion(item.emotion, true, isLast ? null : 0);
         saveState();
         renderMessages();
@@ -1867,6 +1992,8 @@ ${memorySummary}
         if (modelEl) modelEl.value = state.geminiModel || 'gemini-3.5-flash-lite';
         const autoTalkEl = document.getElementById('setting-auto-talk');
         if (autoTalkEl) autoTalkEl.checked = state.allowConsecutiveTalk !== false;
+        const searchEl = document.getElementById('setting-google-search');
+        if (searchEl) searchEl.checked = state.enableGoogleSearch !== false;
         settingsModal.classList.remove('hidden');
       };
       document.getElementById('desktop-open-settings')?.addEventListener('click', openSettings);
@@ -1879,6 +2006,7 @@ ${memorySummary}
         const newKey = document.getElementById('setting-gemini-key').value.trim();
         const newModel = document.getElementById('setting-gemini-model')?.value || 'gemini-3.5-flash-lite';
         const newAutoTalk = document.getElementById('setting-auto-talk')?.checked !== false;
+        const newSearch = document.getElementById('setting-google-search')?.checked !== false;
         if (newName && newName !== state.userName) {
           state.userName = newName;
           addMemory('profile', `呼び名は「${newName}」`, true);
@@ -1888,6 +2016,7 @@ ${memorySummary}
         state.geminiApiKey = newKey;
         state.geminiModel = newModel;
         state.allowConsecutiveTalk = newAutoTalk;
+        state.enableGoogleSearch = newSearch;
         saveState();
         renderStats();
         renderMemories();
