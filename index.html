@@ -81,39 +81,40 @@
 
     <!-- ==================== MOBILE / NARROW HEADER + LARGE GARAGE STAGE ==================== -->
     <div class="md:hidden shrink-0 bg-[var(--card)] border-b border-[var(--border)] flex flex-col">
-      <header class="px-3 py-2 flex items-center justify-between gap-2 border-b border-[var(--border)]">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-base">🔧</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-sm font-bold truncate">ふちゅりん</h1>
-              <span id="mobile-emotion-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">✨ げんき</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
-              <span id="mobile-rank-label" class="font-medium text-[var(--primary)]">🌱 見習いロボ</span>
-              <span>・</span>
-              <span id="mobile-bond-label">Lv.1</span>
-              <span>・</span>
-              <span id="mobile-bolts-label">🔩 20</span>
-            </div>
+      <header class="px-3 py-2 border-b border-[var(--border)] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-base shrink-0">🔧</span>
+            <h1 class="text-sm font-bold whitespace-nowrap">ふちゅりん</h1>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="mobile-open-growth" type="button" title="工場育成・お世話" class="h-7 px-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition flex items-center gap-1">
+              <span>🔧</span><span>育成</span>
+            </button>
+            <button id="mobile-open-memory" type="button" title="記憶ノート" class="h-7 px-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition flex items-center gap-1">
+              <span>🧠</span><span id="mobile-memory-count">0</span>
+            </button>
+            <button id="mobile-toggle-stage" type="button" title="ステージの開閉" class="w-7 h-7 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
+              ▲
+            </button>
+            <button id="mobile-theme-btn" type="button" aria-label="テーマ切替" class="w-7 h-7 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
+              🌙
+            </button>
+            <button id="mobile-open-settings" type="button" aria-label="設定" class="w-7 h-7 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
+              ⚙️
+            </button>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="mobile-open-growth" type="button" title="工場育成・お世話" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
-            🔧 育成
-          </button>
-          <button id="mobile-open-memory" type="button" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition">
-            🧠 <span id="mobile-memory-count">0</span>
-          </button>
-          <button id="mobile-toggle-stage" type="button" title="ステージの開閉" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
-            ▲
-          </button>
-          <button id="mobile-theme-btn" type="button" aria-label="テーマ切替" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-90 transition">
-            🌙
-          </button>
-          <button id="mobile-open-settings" type="button" aria-label="設定" class="w-8 h-8 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center text-sm hover:opacity-90 transition">
-            ⚙️
-          </button>
+        <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="mobile-emotion-badge" class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">✨ げんき</span>
+            <span id="mobile-rank-label" class="font-medium text-[var(--primary)] truncate">🌱 見習いロボ</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 font-mono">
+            <span id="mobile-bond-label">Lv.1</span>
+            <span>・</span>
+            <span id="mobile-bolts-label">🔩 20</span>
+          </div>
         </div>
       </header>
 
